@@ -1,0 +1,22 @@
+# Test fixture only. M1 supplies the real values via interfaces/geometry.yaml.
+m3:
+  H_m: 0.25
+  L_m: 0.30
+  height_tolerance_m: 0.006
+  tof:
+    - {x_m: 0.10, z_floor_m: 0.24}
+    - {x_m: 0.10, z_floor_m: 0.04}
+    - {x_m: 0.10, z_floor_m: 0.15, down_rad: 0.60, level_limit_rad: 0.05}
+    - {x_m: 0.10, y_m: 0.08}
+    - {x_m: -0.10, y_m: 0.08}
+    - {x_m: 0.10, y_m: -0.08}
+    - {x_m: -0.10, y_m: -0.08}
+  goal_marker:
+    id: 7
+    dictionary: DICT_4X4_50
+    marker_side_m: 0.08
+    image_size_px: [320, 240]
+    intrinsics: [[300, 0, 160], [0, 300, 120], [0, 0, 1]]
+    distortion: [0, 0, 0, 0, 0]
+    optical_to_body_rotation: [[0, 0, 1], [-1, 0, 0], [0, -1, 0]]
+    camera_origin_body_m: [0.10, 0.0, 0.04]
