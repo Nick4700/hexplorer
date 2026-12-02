@@ -1,0 +1,11 @@
+{
+  "name": "hexplorer-m5-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hexplorer M5 dashboard and 3D twin (static files, no build step)",
+  "dependencies": {
+    "three": "0.170.0",
+    "uplot": "^1.6.32",
+    "urdf-loader": "^0.13.1"
+  }
+}

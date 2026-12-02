@@ -1,6 +1,15 @@
 # Status (updated 2026-12-02, ready to push)
 
-## Geometry v1 update (new)
+## Genel demo: M4 + M5 + MuJoCo behind UDP (new, 2026-12-02, not committed)
+`genel-demo/` (read `genel-demo/README.md`): M5's demo app (PR #1 by Mehmet, copied unchanged into `genel-demo/m5-demo/`)
+runs on M4's gait code, and **MuJoCo is now a third virtual robot behind the real UDP protocol**
+(`genel-demo/mujoco_robot.py`, `python genel_demo.py --robot mujoco`). Checked: M5's 33 tests pass, 5 new MuJoCo robot tests
+pass, physics speed 40.1 mm/s vs 40.0 predicted, dashboard shows the twin at 26 Hz, autonomous mode (stand-in behavior)
+turns at the arena wall. Not done: the maze loop through UDP (needs a `cmd_auto` wall-follower and a maze arena), and
+nobody has looked at it in a real app window yet. Findings for M5 are in the README (numpy missing from requirements,
+30 mm step height default, two definitions of standing height).
+
+## Geometry v1 update
 M1 published geometry.yaml **v1** (measured MG90S, the design being printed) on main. I copied it unchanged into
 `geometry.yaml`, and copied M1's `ik_test_vectors.csv` into `data/` (it is now the official test oracle).
 Changes that matter for M4: femur axis 31.6 mm below the body origin (was 23.1), foot lateral offset 14.5 mm (was 13.5),
