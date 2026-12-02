@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexplorer · Dashboard</title>
+<link rel="stylesheet" href="node_modules/uplot/dist/uPlot.min.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/": "./node_modules/three/",
+    "urdf-loader": "./node_modules/urdf-loader/src/URDFLoader.js",
+    "uplot": "./node_modules/uplot/dist/uPlot.esm.js"
+} }
+</script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">⬡</span> Hexplorer</div>
+  <div class="state" id="state"><span class="dot"></span><span id="state-text">waiting for robot</span></div>
+  <div class="spacer"></div>
+  <div class="stat" id="st-link"><span class="dot"></span><span>–</span></div>
+  <div class="stat" id="st-bat"><span class="dot"></span><span>–</span></div>
+  <button id="btn-estop" class="estop" title="Space">STOP</button>
+</header>
+<div id="alert" class="alert hidden"></div>
+
+<div class="layout">
+  <aside>
+    <section>
+      <h3>Control</h3>
+      <button id="btn-arm" class="arm">Arm</button>
+      <div class="seg" id="mode-seg">
+        <button data-mode="remote" class="on">Remote</button>
+        <button data-mode="autonomous">Autonomous</button>
+      </div>
+      <div class="pad" id="pad">
+        <span></span><button data-v="1" data-w="0" title="W / ↑">▲</button><span></span>
+        <button data-v="0" data-w="1" title="A / ←">↶</button><span class="padmid" id="pad-mid">drive</span><button data-v="0" data-w="-1" title="D / →">↷</button>
+        <span></span><button data-v="-1" data-w="0" title="S / ↓">▼</button><span></span>
+      </div>
+      <p class="hint" id="drive-hint">Keys W A S D · Space = stop</p>
+      <div class="row">
+        <button data-action="stand">Stand</button>
+        <button data-action="crouch">Crouch</button>
+        <button data-action="sit">Sit</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>Gait</h3>
+      <div class="seg" id="gait-seg">
+        <button data-gait="tripod" class="on">Tripod</button>
+        <button data-gait="wave">Wave</button>
+      </div>
+      <div id="sliders"></div>
+      <p class="warn hidden" id="limit-warn"></p>
+    </section>
+  </aside>
+
+  <main>
+    <div class="card twin">
+      <div class="title">3D twin <span class="sub" id="twin-sub"></span>
+        <span class="right"><label><input type="checkbox" id="chk-tof" checked> ToF</label></span></div>
+      <div id="twin"></div>
+    </div>
+
+    <div class="card video">
+      <div class="title">Camera <span class="sub" id="vid-info"></span></div>
+      <canvas id="video" width="320" height="240"></canvas>
+      <div class="vid-stats" id="vid-stats"></div>
+      <details class="vid-url"><summary>stream URL</summary>
+        <input id="cam-url" spellcheck="false"><button id="cam-go">Connect</button></details>
+    </div>
+
+    <div class="card"><div class="title">Joint angles <select id="leg-sel"></select><span class="legend" id="lg-joints"></span></div><div class="plot" id="pl-joints"></div></div>
+    <div class="card"><div class="title">Foot paths <span class="sub">top · side</span></div><div class="feet"><canvas id="cv-top"></canvas><canvas id="cv-side"></canvas></div></div>
+    <div class="card"><div class="title">Gait phase <span class="sub">bar = foot on ground</span></div><canvas class="fill" id="cv-gait"></canvas></div>
+    <div class="card"><div class="title">Roll &amp; pitch <span class="legend" id="lg-rp"></span></div><div class="plot" id="pl-rp"></div></div>
+    <div class="card"><div class="title">Voltage &amp; current <span class="legend" id="lg-pw"></span></div><div class="plot" id="pl-power"></div></div>
+    <div class="card details"><div class="title">Link</div><table id="details"></table></div>
+  </main>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
