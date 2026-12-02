@@ -9,6 +9,12 @@ turns at the arena wall. Not done: the maze loop through UDP (needs a `cmd_auto`
 nobody has looked at it in a real app window yet. Findings for M5 are in the README (numpy missing from requirements,
 30 mm step height default, two definitions of standing height).
 
+M3 added (PR #2 by Ahmet, copied unchanged into `genel-demo/laptop|firmware|tools`; my parts in `genel-demo/m3-demo/`, see its
+README): ESP32 sketches for M3 demo 1 (MPU6050 tilt and flip) and demo 3 (two VL53L0X wall distance and angle), a live wall reader,
+and `m3_bridge.py`, which feeds M5's real telemetry to M3 (PR #2's own bridge loop reads the old schema and always answers
+`unknown`) and corrects for the standing height (otherwise flat floor looks like a ledge at M5's default stance).
+`python genel_demo.py test-m3`: 14 + 76 tests pass. **The sketches have not been run on real hardware.**
+
 ## Geometry v1 update
 M1 published geometry.yaml **v1** (measured MG90S, the design being printed) on main. I copied it unchanged into
 `geometry.yaml`, and copied M1's `ik_test_vectors.csv` into `data/` (it is now the official test oracle).

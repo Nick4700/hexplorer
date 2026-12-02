@@ -10,7 +10,7 @@ Bir kez kurulum (Python 3.11+; Node gerekmez, JS kutuphaneleri `m5-demo/dashboar
 
 ```
 python3 -m venv ~/venvs/genel-demo
-~/venvs/genel-demo/bin/pip install mujoco numpy pyyaml websockets pillow pywebview pytest
+~/venvs/genel-demo/bin/pip install mujoco numpy pyyaml websockets pillow pywebview pytest pyserial opencv-contrib-python-headless
 ```
 
 Baslat (klasor: `m4-demo/genel-demo/`):
@@ -22,6 +22,8 @@ Baslat (klasor: `m4-demo/genel-demo/`):
 ~/venvs/genel-demo/bin/python genel_demo.py --robot mujoco --browser   # pencere yerine tarayici
 ~/venvs/genel-demo/bin/python genel_demo.py test               # M5'in 33 testi
 ~/venvs/genel-demo/bin/python genel_demo.py test-mujoco        # MuJoCo robotunun 5 testi (gercek zamanli, ~30 s)
+~/venvs/genel-demo/bin/python genel_demo.py --robot mujoco --m3   # + M3 algilama programi (`perception` konusu)
+~/venvs/genel-demo/bin/python genel_demo.py test-m3            # M3 testleri: PR #2'nin 14'u + m3-demo'nun 76'si
 ```
 
 Pencere: ARM'a bas, W tusunu basili tut. Otonom icin `--auto` ile baslat, "Autonomous"a bas. Space = STOP.
@@ -36,6 +38,8 @@ Pencere: ARM'a bas, W tusunu basili tut. Otonom icin `--auto` ile baslat, "Auton
 | `tests/test_mujoco_robot.py` | **Yeni.** 5 uctan uca test (bridge + UDP + WebSocket) |
 | `m5-demo/` | Mehmet'in PR #1 kodu, **degistirilmedi** (tek fark: `requirements.txt`'e `numpy` eklendi) |
 | `geometry/`, `config/`, `interfaces/` | `main`'den salt-okunur kopya (M1, M2, config). Branch `main`'e yetisince gerekmez |
+| `laptop/`, `firmware/`, `tools/`, `config/perception.yaml` | M3'un kodu, **PR #2'den (Ahmet) degistirilmeden** (yalnizca PR'in `laptop/README.md` ve `laptop/pyproject.toml` degisiklikleri alinmadi) |
+| `m3-demo/` | **Yeni.** M3 demolari icin eksik parcalar: ESP32 sketch'leri, iki sensorlu duvar okuyucu, M5 koprusune bagli M3 istemcisi, testler. `m3-demo/README.md` |
 | `../` (m4-demo) | M4'un gercek kodu: `python/gait.py`, `hexlib.py`, C kutuphanesi, MuJoCo modeli |
 
 ## MuJoCo robotu nasil bagli

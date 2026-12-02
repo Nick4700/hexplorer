@@ -7,6 +7,8 @@
     python genel_demo.py --browser          # pencere yerine tarayici
     python genel_demo.py test               # M5 testleri (33)
     python genel_demo.py test-mujoco        # MuJoCo robotunun testleri (gercek zamanli, ~1 dk)
+    python genel_demo.py --robot mujoco --m3   # + M3 algilama programi (perception konusu)
+    python genel_demo.py test-m3            # M3 testleri (PR #2'nin 14 testi + m3-demo/tests)
 
 Klasor duzeni:
     m4-demo/                  M4'un kodu (gait.py, hexlib.py, C kinematik kutuphanesi, MuJoCo)
@@ -37,6 +39,21 @@ def main():
                                   *sys.argv[2:]], cwd=HERE))
     if len(sys.argv) > 1 and sys.argv[1] == "test":
         sys.exit(subprocess.call([sys.executable, "-m", "pytest", *sys.argv[2:]], cwd=M5_DIR))
+    if len(sys.argv) > 1 and sys.argv[1] == "test-m3":
+        # once M3'un kendi testleri (PR #2), sonra bu klasordeki M3 demo testleri
+        rc = subprocess.call([sys.executable, "-W", "ignore", "-m", "unittest", "discover", "-s",
+                              "laptop/tests/perception"], cwd=HERE)
+        rc2 = subprocess.call([sys.executable, "-m", "pytest", "-s", "-p", "no:cacheprovider", "m3-demo/tests",
+                               *sys.argv[2:]], cwd=HERE)
+        sys.exit(rc or rc2)
+    if "--m3" in sys.argv:
+        # M3 algilama programi uygulamayla birlikte baslar: telemetriyi okur, `perception` konusunu yayinlar
+        sys.argv.remove("--m3")
+        sys.path.insert(0, str(HERE / "m3-demo"))
+        import asyncio
+        import threading
+        import m3_bridge
+        threading.Thread(target=lambda: asyncio.run(m3_bridge.run("ws://127.0.0.1:8765")), daemon=True).start()
     sys.path.insert(0, str(M5_DIR))
     sys.path.insert(0, str(M5_DIR / "sim"))
     if "--robot" in sys.argv and sys.argv[sys.argv.index("--robot") + 1:][:1] == ["mujoco"]:
