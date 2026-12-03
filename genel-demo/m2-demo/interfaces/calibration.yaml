@@ -1,0 +1,25 @@
+# Per-servo calibration. Owner: M2. Generates the firmware table (manual 12.1 rule 2).
+# STATUS: placeholder. Offsets and directions are filled in on the zero-pose jig.
+# Board #1 (0x40) drives the left legs, board #2 (0x41) the right legs (manual 4.2).
+version: 0
+center_us: 1500
+us_per_rad: 636.6   # estimate: about 2000 us over pi rad
+servos:
+  - {index: 0,  leg: L1, joint: q1, board: 0x40, channel: 0, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 1,  leg: L1, joint: q2, board: 0x40, channel: 1, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 2,  leg: L1, joint: q3, board: 0x40, channel: 2, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 3,  leg: R1, joint: q1, board: 0x41, channel: 0, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 4,  leg: R1, joint: q2, board: 0x41, channel: 1, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 5,  leg: R1, joint: q3, board: 0x41, channel: 2, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 6,  leg: L2, joint: q1, board: 0x40, channel: 3, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 7,  leg: L2, joint: q2, board: 0x40, channel: 4, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 8,  leg: L2, joint: q3, board: 0x40, channel: 5, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 9,  leg: R2, joint: q1, board: 0x41, channel: 3, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 10, leg: R2, joint: q2, board: 0x41, channel: 4, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 11, leg: R2, joint: q3, board: 0x41, channel: 5, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 12, leg: L3, joint: q1, board: 0x40, channel: 6, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 13, leg: L3, joint: q2, board: 0x40, channel: 7, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 14, leg: L3, joint: q3, board: 0x40, channel: 8, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 15, leg: R3, joint: q1, board: 0x41, channel: 6, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 16, leg: R3, joint: q2, board: 0x41, channel: 7, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}
+  - {index: 17, leg: R3, joint: q3, board: 0x41, channel: 8, offset: 0.0, direction: 1, min_us: 500, max_us: 2500}

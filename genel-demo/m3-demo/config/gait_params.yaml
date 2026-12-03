@@ -1,0 +1,7 @@
+# Ranges for the five live gait parameters (manual 3.1, M4 P6). Dashboard controls read these.
+# STATUS: estimates, tuned in MuJoCo.
+gait_type:   {values: [tripod, wave], targets: [ripple], default: tripod}
+step_height: {min: 0.01,  max: 0.06, default: 0.03, unit: m}
+step_length: {min: 0.00,  max: 0.08, default: 0.04, unit: m}
+speed:       {min: 0.1,   max: 1.0,  default: 0.5}
+body_height: {min: -0.05, max: 0.03, default: 0.0,  unit: m}   # offset from zero pose

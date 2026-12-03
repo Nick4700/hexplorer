@@ -1,0 +1,4 @@
+**/data/recordings/
+__pycache__/
+.pytest_cache/
+**/demo/samples/

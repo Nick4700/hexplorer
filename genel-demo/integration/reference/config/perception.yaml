@@ -1,0 +1,14 @@
+# M3 (Perception) overrides when loading geometry/geometry.yaml.
+# Usage: .\.venv\Scripts\python.exe -m laptop.perception --geometry geometry/geometry.yaml --m3-config config/perception.yaml ...
+m3:
+  height_tolerance_m: 0.006
+  level_limit_rad: 0.05
+  goal_marker:
+    id: 7
+    dictionary: DICT_4X4_50
+    marker_side_m: 0.08
+    image_size_px: [320, 240]
+    intrinsics: [[300.0, 0.0, 160.0], [0.0, 300.0, 120.0], [0.0, 0.0, 1.0]]
+    distortion: [0.0, 0.0, 0.0, 0.0, 0.0]
+    optical_to_body_rotation: [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]]
+    camera_origin_body_m: [0.084, 0.0, 0.0135]

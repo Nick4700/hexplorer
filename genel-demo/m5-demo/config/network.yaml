@@ -1,0 +1,8 @@
+# Network settings (manual 10.1)
+robot_host: hexplorer.local
+cam_stream: http://hexcam.local:81/stream
+command_port: 4210
+telemetry_port: 4211
+websocket_port: 8765
+command_rate_hz: 20
+watchdog_timeout_s: 0.5   # estimate, tuned inside the 1 s stop promise (M2 P3)
