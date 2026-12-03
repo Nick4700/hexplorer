@@ -1,3 +1,5 @@
 # local copy of M1 files taken from origin/main; the real ones live in the repo-level geometry/ folder
 m1_model/
 MUJOCO_LOG.TXT
+out.gif
+out.png

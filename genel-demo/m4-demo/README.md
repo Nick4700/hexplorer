@@ -27,6 +27,9 @@ See STATUS.md for what works today.
 | `python/step_cycle_plot.py` | Demo 2: draws the foot path and the joint angles. |
 | `python/gait.py` | Six legs: tripod and wave timing, body speed, foot position in the body frame. No drawing. |
 | `python/gait_animation.py` | Demo 3: the animation window with the 5 controls. |
+| `python/params.py` | **P6:** the parameter manager: range check, joint-limit guard, changes at safe moments. |
+| `python/params_demo.py` | P6 demo: table, picture (`build/plots/params_effect.png`), `--physics` for MuJoCo. |
+| `python/test_params.py` | 19 tests for P6. |
 | `python/test_gait.py` | Python tests for the gaits. |
 | `../laptop/behavior/maze.py` | Loop-free maze (random, from a seed) and simulated distance sensors. No drawing. |
 | `../laptop/behavior/wall_follow.py` | The behavior: `decide()` keeps the left hand on the wall; `run()` drives the simulated robot. |

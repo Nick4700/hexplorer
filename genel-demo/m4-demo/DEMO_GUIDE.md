@@ -38,6 +38,13 @@ Show, in this order:
 4. Push step height above about 15 mm: a foot turns **red** = a joint limit is violated. That is a real finding about the design.
 Backup: `xdg-open build/plots/tripod.gif`.
 
+## Demo 3a: the five parameters, each with a visible effect, changed safely (P6, 2 min)
+Run: `./mj.sh python/params_demo.py` (picture: `build/plots/params_effect.png`; add `--physics` to measure the same settings on the MuJoCo robot)
+Say: P6 promises five parameters with a visible effect. The table changes each one alone and measures the feet: gait 3 -> 1 legs in the air, step height 12 -> 22 mm lift, step length 20 -> 40 mm stride, speed 0.3 -> 0.6 cycles/s, body height -15 mm lower feet.
+Then point at part 2: a bad request (step height 60 mm, step length 200 mm, speed 3, body -50 mm, gait ripple) is cut down and every cut is explained. And part 3: a gait change while walking waits for a stop with all six feet down, then walks again.
+Say: "changes happen only at safe moments: new step values at each leg's mid-stance, where the foot position does not depend on them, so no foot jumps. A test throws random requests at it for minutes: no foot moves faster than 0.6 m/s per tick and no pose leaves the joint limits."
+With `--physics`: measured speed equals the gait maths for every setting (about 1 minute).
+
 ## Demo 3b: the same gait in MuJoCo physics (2 min)
 Run: `./mj.sh python/mujoco_walk.py --view --m1-model`
 Say: M1's real CAD model, gravity, friction, servo torque limits. The same gait code drives it.

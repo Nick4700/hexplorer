@@ -69,6 +69,14 @@ Known limit: the IK assumes `u > 0`; a foot behind the hip axis cannot be solved
 ## A5. The five live parameters of demo 3
 Gait type, step height, step length, speed, body height. Ranges come from `config/gait_params.yaml` and the yaml. The config default step height of 30 mm does not fit this robot (the legs reach their limits at about 15 mm from the nominal height), so the demo defaults to 15 mm. A foot turns red when a pose violates a limit.
 
+### The parameter manager (P6, `python/params.py`)
+The module spec asks for "five gait parameters, each with a visible effect" and a parameter manager that does "range checks" and "changes only at safe moments". `ParameterManager` does three things between a request and the legs:
+1. **Range check.** Every value is clamped to `config/gait_params.yaml`; a value that is not a number is ignored; the ripple gait (a target, not built) is refused. Each change is reported in a note (protocol rule 5).
+2. **Limit guard.** Whole gait cycle (240 phases) must stay inside the joint limits, at every body height the body passes on its way (the limits are not monotone in the height; the guard found a band 1% of the cycle wide that coarser sampling missed). Step height is lowered first, then step length. The manager keeps what was *asked* separately from what was *granted*, so a shortened step comes back when a later request leaves room.
+3. **Safe moments.** A foot at mid-stance is at its nominal position whatever the step length and height are, so each leg takes new values there: no foot jumps. Speed only changes the clock rate. Body height moves at 80 mm/s, and only while every leg's current step values fit the next height. A new gait type waits for a stop: step length and height go to 0, all six feet stand at the nominal point, the gait switches, the old values return.
+
+Visible effect, measured on the feet: gait type 3 legs in the air (tripod) vs 1 (wave); step height 12 -> 22 mm lift; step length 20 -> 40 mm stride and double body speed; speed 0.3 -> 0.6 cycles/s; body height -15 mm lowers the stance feet by 15 mm. On the MuJoCo robot the measured speed equals the gait maths for every setting.
+
 ## A6. Behavior: the maze
 - Maze: loop-free (a tree), carved by depth-first search from a seed; goal = the cell farthest from the start by path length (BFS). Cell width 0.35 m (a demo assumption: the feet span about 0.256 m).
 - Sensors: simulated front/left/right distances (time-of-flight, max range from the yaml). A wall next to the robot reads about half a cell, an opening reads a full cell or more.
@@ -96,11 +104,12 @@ Gait type, step height, step length, speed, body height. Ranges come from `confi
 | `python/gait.py` | six legs, tripod/wave timing, body speed, `leg_states` | A4 |
 | `python/step_cycle_plot.py` | demo 2 | plots |
 | `python/gait_animation.py` | demo 3 (matplotlib, sliders) | A5 |
+| `python/params.py`, `params_demo.py`, `test_params.py` | P6: parameter manager, its demo and 19 tests | A5 |
 | `../laptop/behavior/maze.py`, `wall_follow.py`, `maze_demo.py` | demo 4 | A6 |
 | `tools/gen_mujoco.py` | yaml -> MuJoCo XML (18 joints, position servos kp 2.0, torque cap 0.216) | A7 |
 | `python/mujoco_stand.py`, `mujoco_walk.py` | stand and walk tests, viewer, GIFs, `--turn`, `--step-up`, `--m1-model` | physics results |
 | `../laptop/behavior/maze_walk.py` | the maze plan walked by the physics robot | A6 |
-| `python/test_*.py` | 44 tests (17 need MuJoCo) | the proof |
+| `python/test_*.py` | 63 tests (50 gait and physics, 13 behavior; 17 need MuJoCo) | the proof |
 | `tools/audit_geometry.py` | checks the yaml against the project promises, incl. the cover table | design findings |
 | `mj.sh` | runs python3 with the MuJoCo venv packages visible | running MuJoCo |
 | `python/mujoco_selfright_try.py` | cancelled experiment, kept as a record | history |
@@ -169,6 +178,9 @@ Four independent checks: (1) hand-calculated values from the module documents (1
 
 **Q7. How are joint limits handled?**
 Coxa ±35°, femur and tibia ranges, and a coupled femur/tibia table of 8 rows, since some pairs collide. Between rows I take the intersection of both neighbours (conservative). I add a 5° margin on femur and tibia. The gait code never crashes on a bad pose: it reports a status (a red foot in the animation), and the gait should shorten the step instead.
+
+**Q7b. How do you handle the five live parameters safely? (P6)**
+A `ParameterManager` between the request and the legs. It clamps every value to the config range and says so, refuses the ripple target, and runs a limit guard that checks a whole gait cycle at every body height on the way and lowers step height, then step length, until it fits. Changes happen at safe moments: each leg takes a new step length or height at mid-stance, where the foot position does not depend on them, so no foot jumps; the gait type changes only after a stop with all six feet down. A test throws random requests at it for minutes and checks that no foot moves faster than 0.6 m/s per tick and no pose leaves the joint limits; a control test shows that changing the step length mid-cycle without the manager would jump.
 
 **Q8. Why do you generate a C header from the yaml instead of typing the numbers?**
 One source of truth. M1 owns the geometry and changes it; I never edit the yaml. When v1 replaced v0 (the femur axis moved 8.5 mm, limits changed) I replaced one file and the code followed. Only three test constants had old numbers. This removes a whole class of copy-paste errors.

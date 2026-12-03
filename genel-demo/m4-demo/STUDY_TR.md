@@ -69,6 +69,14 @@ Bilinen sınır: IK `u > 0` varsayar; kalça ekseninin gerisindeki bir ayak çö
 ## A5. Demo 3'ün beş canlı parametresi
 Yürüyüş tipi, adım yüksekliği, adım uzunluğu, hız, gövde yüksekliği. Aralıklar `config/gait_params.yaml` ve yaml dosyasından gelir. Config'teki 30 mm varsayılan adım yüksekliği bu robota uymaz (bacaklar nominal yükseklikten yaklaşık 15 mm'de sınıra ulaşır), bu yüzden demo 15 mm ile başlar. Bir poz sınırı aşarsa ayak kırmızı olur.
 
+### Parametre yöneticisi (P6, `python/params.py`)
+Modül şartnamesi "her biri görünür etki yapan beş yürüyüş parametresi" ve "aralık kontrolü" yapan, "değişiklikleri yalnızca güvenli anlarda" uygulayan bir parametre yöneticisi ister. `ParameterManager`, istek ile bacaklar arasında üç iş yapar:
+1. **Aralık kontrolü.** Her değer `config/gait_params.yaml` aralığına kırpılır; sayı olmayan değer yok sayılır; ripple yürüyüşü (hedef, yapılmadı) reddedilir. Her değişiklik bir notla bildirilir (protokol kuralı 5).
+2. **Limit koruması.** Tüm yürüyüş döngüsü (240 faz), gövdenin yolda geçtiği her yükseklikte eklem sınırları içinde kalmalı (sınırlar yüksekliğe göre tekdüze değil; koruma, daha seyrek örneklemede kaçan, döngünün %1'i genişliğinde bir bant buldu). Önce adım yüksekliği, sonra adım uzunluğu düşürülür. Yönetici *istenen* ile *verilen*i ayrı tutar: kısaltılan adım, sonraki bir istek yer açınca kendiliğinden geri gelir.
+3. **Güvenli anlar.** Orta-duruştaki ayak, adım uzunluğu ve yüksekliği ne olursa olsun nominal konumdadır; her bacak yeni değerleri orada alır: ayak sıçramaz. Hız yalnızca saatin hızını değiştirir. Gövde yüksekliği 80 mm/s ile ve yalnızca her bacağın o anki adım değerleri bir sonraki yüksekliğe uyuyorsa hareket eder. Yeni yürüyüş türü durmayı bekler: adım uzunluğu ve yüksekliği 0 olur, altı ayak da nominal noktada durur, yürüyüş değişir, eski değerler döner.
+
+Görünür etki, ayaklarda ölçüldü: yürüyüş türü havada 3 bacak (tripod) ya da 1 (wave); adım yüksekliği 12 -> 22 mm kalkış; adım uzunluğu 20 -> 40 mm adım ve iki kat gövde hızı; hız 0.3 -> 0.6 çevrim/s; gövde yüksekliği -15 mm duruş ayaklarını 15 mm alçaltır. MuJoCo robotunda ölçülen hız her ayarda yürüyüş matematiğine eşittir.
+
 ## A6. Davranış: labirent
 - Labirent: döngüsüz (ağaç), tohumdan (seed) derinlik öncelikli aramayla oyulur; hedef = başlangıçtan yol uzunluğuna göre en uzak hücre (BFS). Hücre genişliği 0.35 m (demo varsayımı: ayaklar yaklaşık 0.256 m açıklık kaplar).
 - Sensörler: simüle ön/sol/sağ mesafeler (uçuş süresi, ToF; en büyük menzil yaml'dan). Robotun yanındaki duvar yaklaşık yarım hücre, açıklık bir hücre veya daha fazla okunur.
@@ -95,12 +103,13 @@ Yürüyüş tipi, adım yüksekliği, adım uzunluğu, hız, gövde yüksekliği
 | `python/gait_path.py` | bir ayağın bir döngüdeki yolu | A4 |
 | `python/gait.py` | altı bacak, tripod/dalga zamanlaması, gövde hızı, `leg_states` | A4 |
 | `python/step_cycle_plot.py` | demo 2 | grafikler |
+| `python/params.py`, `params_demo.py`, `test_params.py` | P6: parametre yöneticisi, demosu ve 19 testi | A5 |
 | `python/gait_animation.py` | demo 3 (matplotlib, kaydırıcılar) | A5 |
 | `../laptop/behavior/maze.py`, `wall_follow.py`, `maze_demo.py` | demo 4 | A6 |
 | `tools/gen_mujoco.py` | yaml -> MuJoCo XML (18 eklem, kp 2.0 konum servoları, tork sınırı 0.216) | A7 |
 | `python/mujoco_stand.py`, `mujoco_walk.py` | durma ve yürüme testleri, görüntüleyici, GIF, `--turn`, `--step-up`, `--m1-model` | fizik sonuçları |
 | `../laptop/behavior/maze_walk.py` | labirent planını fizik robotuna yürütür | A6 |
-| `python/test_*.py` | 44 test (17'si MuJoCo ister) | kanıt |
+| `python/test_*.py` | 63 test (gait ve fizik 50, davranış 13; 17.si MuJoCo ister) | kanıt |
 | `tools/audit_geometry.py` | yaml'ı proje vaatlerine karşı kontrol eder, kapak tablosu dahil | tasarım bulguları |
 | `mj.sh` | python3'ü MuJoCo venv paketleri görünür halde çalıştırır | MuJoCo çalıştırma |
 | `python/mujoco_selfright_try.py` | iptal edilen deney, kayıt olarak duruyor | geçmiş |
@@ -169,6 +178,9 @@ Dört bağımsız kontrol: (1) modül belgelerindeki elle hesaplanmış değerle
 
 **S7. Eklem sınırları nasıl ele alınıyor?**
 Coxa ±35°, femur ve tibia aralıkları ve 8 satırlı bağlı femur/tibia tablosu (bazı çiftler çarpışır). Satırlar arasında iki komşunun kesişimini alıyorum (temkinli). Femur ve tibia için 5° pay ekliyorum. Yürüyüş kodu kötü bir pozda çökmez: bir durum bildirir (animasyonda kırmızı ayak); yürüyüş adımı kısaltmalıdır.
+
+**S7b. Beş canlı parametreyi nasıl güvenle ele alıyorsunuz? (P6)**
+İstek ile bacaklar arasında bir `ParameterManager`. Her değeri config aralığına kırpar ve bunu söyler, ripple hedefini reddeder ve bir limit koruması çalıştırır: gövdenin yolda geçtiği her yükseklikte tüm yürüyüş döngüsünü kontrol eder, sığana kadar önce adım yüksekliğini, sonra adım uzunluğunu düşürür. Değişiklikler güvenli anlarda olur: her bacak yeni adım uzunluğunu ya da yüksekliğini orta-duruşta alır, çünkü orada ayak konumu bunlara bağlı değildir, yani ayak sıçramaz; yürüyüş türü yalnızca altı ayak yerdeyken durduktan sonra değişir. Bir test dakikalarca rastgele istek yağdırır ve hiçbir ayağın tick başına 0.6 m/s'den hızlı gitmediğini, hiçbir pozun eklem sınırı dışına çıkmadığını kontrol eder; bir kontrol testi, yönetici olmadan adım uzunluğunu döngü ortasında değiştirmenin sıçrama yapacağını gösterir.
 
 **S8. Neden sayıları elle yazmak yerine yaml'dan C başlığı üretiyorsunuz?**
 Tek doğruluk kaynağı. Geometri M1'in; onlar değiştiriyor, ben yaml'ı hiç düzenlemiyorum. v1, v0'ın yerine geçtiğinde (femur ekseni 8.5 mm kaydı, sınırlar değişti) tek dosyayı değiştirdim ve kod takip etti. Sadece üç test sabitinde eski sayı vardı. Bu, kopyala-yapıştır hatalarının tüm sınıfını ortadan kaldırır.
