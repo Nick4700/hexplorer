@@ -6,16 +6,22 @@ the bridge, a virtual robot and a test camera. It runs on Windows, macOS and Lin
 
 ## Run
 
-One-time setup (Python 3.11+, Node 18+ only for installing the JS libraries):
+One-time setup. Only Python 3.11+ is needed; the same script works on Windows, Linux and macOS:
 
 ```
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip install -r requirements.txt
-cd dashboard && npm install && cd ..               # three.js, urdf-loader, uPlot into dashboard/node_modules
-python setup_m4.py                                 # optional: builds M4's C kinematics (needs cc/gcc/clang)
+python install.py          # Windows
+python3 install.py         # Linux / macOS
+python3 install.py --test  # the same, then run the tests
 ```
 
-Start:
+`install.py` creates `.venv`, installs `requirements.txt`, downloads the dashboard libraries (three.js, urdf-loader,
+uPlot) at the versions in `dashboard/package-lock.json` (no Node/npm needed) and builds M4's C kinematics with
+`setup_m4.py`. It uses the first C compiler that works (`cc`, `gcc`, `clang`); if there is none (Windows has none by
+default, minimal Linux neither), it installs the zig C compiler from PyPI (`ziglang`) into `.venv`. No admin rights
+or sudo are needed: on Debian/Ubuntu without `python3-venv` it gets pip with PyPA's `get-pip.py`. Running it again is
+safe; finished steps are skipped. Tested on Windows 11 and Ubuntu 24.04: 33 tests pass.
+
+Start (on Windows write `.venv\Scripts\python` instead of `.venv/bin/python`):
 
 ```
 .venv/bin/python hexplorer_app.py                  # app window: kinematic robot (M4 gait), test camera
@@ -43,6 +49,7 @@ or `../../m4/m4-demo`, or set `HEX_M4_DIR`. If it is missing or cannot be built,
 | `sim/test_cam.py` | – | MJPEG test stream in the ESP32-CAM format, with a timestamp per frame |
 | `auto_stub.py` | – | stand-in for M4's behavior (walk, turn at walls) to show the mode switch; the real one is M4's |
 | `hexplorer_app.py` | – | desktop app: starts all of the above, opens the dashboard in a native window (pywebview) |
+| `install.py` | – | one-step setup on any OS: `.venv`, Python packages, dashboard libraries, M4's library |
 | `setup_m4.py` | – | builds M4's C kinematics as a shared library on any OS |
 | `tests/` | – | protocol C/Python check (rule 9) and end-to-end system tests |
 

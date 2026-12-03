@@ -4,16 +4,21 @@ A small C++ program is generated from the Python field list. It includes the rea
 sizeof() and offsetof() for every field. A renamed, removed or reordered field fails to compile or gives another
 offset, so this test fails as soon as the two sides drift.
 """
+import importlib.util
 import math
+import os
 import re
 import shutil
 import subprocess
+import sys
 
 import pytest
 
 import hexproto as hp
 
-CXX = shutil.which("c++") or shutil.which("clang++") or shutil.which("g++")
+_cxx = shutil.which("c++") or shutil.which("clang++") or shutil.which("g++")
+# no system C++ compiler (Windows by default, minimal Linux): use zig's, if install.py installed it
+CXX = [_cxx] if _cxx else [sys.executable, "-m", "ziglang", "c++"] if importlib.util.find_spec("ziglang") else None
 PROTOCOL_H = hp.REPO / "interfaces" / "protocol.h"
 
 
@@ -33,8 +38,8 @@ def c_layout(tmp_path_factory):
     lines += ["  return 0;", "}"]
     src = d / "probe.cpp"
     src.write_text("\n".join(lines))
-    exe = d / "probe"
-    r = subprocess.run([CXX, "-std=c++17", "-Wno-invalid-offsetof", str(src), "-o", str(exe)],
+    exe = d / ("probe.exe" if os.name == "nt" else "probe")
+    r = subprocess.run(CXX + ["-std=c++17", "-Wno-invalid-offsetof", str(src), "-o", str(exe)],
                        capture_output=True, text=True)
     assert r.returncode == 0, "probe did not compile, protocol.h and hexproto.py differ:\n" + r.stderr
     out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout
