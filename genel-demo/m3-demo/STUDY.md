@@ -74,8 +74,8 @@ Three ToF sensors look forward: `front_high` (horizontal, high), `front_low` (ho
 | Kind | Meaning | Rule (short) |
 |---|---|---|
 | `clear` | nothing within 1 L | high and low both valid, both farther than L |
-| `go_around` | wall or something too big | both near; or one near but the safe-to-pass test fails |
-| `climb_candidate` | a step the legs can climb | only the low beam is near, the high beam is free beyond L, and the estimated height is at most 30% of H |
+| `go_around` | wall or something too big | both near; or one near but the safe-to-pass test fails; or only the angled beam sees something (low step: it can be a top or the face of a taller step) |
+| `climb_candidate` | a step the legs can climb | only the low beam is near, the high beam is free beyond L, and the estimated height is at most the climb limit (`climb_limit_m` in `config/perception.yaml` = 26 mm, what M4's robot can climb; default 30% of H). The angled ray must land on the step top, behind the riser |
 | `crawl_candidate` | an overhang to go under | only the high beam is near, the low beam is clear, and the lower edge of the high beam's cone is above 60% of H plus a tolerance |
 | `ledge_candidate` | the floor drops away | the down ray reads lower than the floor by more than the tolerance, and the low beam sees nothing |
 | `unknown` | cannot tell | missing or invalid data, or the robot is upside down |
@@ -173,7 +173,7 @@ If telemetry stops for 1 s, perception becomes `unknown` (a deliberate M3 decisi
 ## Results (measured here)
 | Item | Result |
 |---|---|
-| M3 tests | 14 (PR #2, 1 skipped) + 77 (this folder, plus the C++ test) pass: `./run_tests.sh` |
+| M3 tests | 14 (PR #2, parity test included) + 118 (this folder, plus the C++ test) pass: `./run_tests.sh` |
 | C++ orientation test | `Orientation: PASS` |
 | Replay of `telemetry.example.jsonl` | `clear`, `climb_candidate` (0.12 m, 24.9 mm), `unknown` (upside down), `crawl_candidate`, `go_around` |
 | Marker demo | ID 7 found at 0.404 m, bearing 0.07 degrees (hand check 0.40 m) |
@@ -182,7 +182,7 @@ If telemetry stops for 1 s, perception becomes `unknown` (a deliberate M3 decisi
 
 ## What does NOT meet the promises, or is not proven
 1. **No hardware was tried.** The sketches compile and the chain is checked on the computer, but nothing ran on a real ESP32, MPU6050 or VL53L0X. Accuracy numbers are from the formulas (and a 63-case check against them), not from a ruler.
-2. **M1's sensor placement is a placeholder.** The `front_low` sensor sits 44.6 mm above the floor, but 30% of H is 35 mm. A step of exactly 30% H can pass under that beam. M3 prints a warning for this (use `--strict-front-low` to make it an error). To fix it, M1 must lower the sensor or M3 must find a second way to see low steps.
+2. **M1's sensor placement is a placeholder (see `FIXES.md`).** The `front_low` sensor sits 44.6 mm above the floor, but 30% of H is 35 mm. A step of exactly 30% H can pass under that beam. M3 prints a warning for this (use `--strict-front-low` to make it an error). M3 now reports such steps as `go_around` through the angled beam, but cannot call them climbable (top and face look the same to one beam): M1 must lower the sensor to 25 mm or less.
 3. **One ray, one cone.** A step is only "a candidate": width and depth are unknown. A thin obstacle between two beams may be missed.
 4. **The ledge detector is weak.** An out-of-range down ray alone does not prove a drop (a dark or shiny floor looks the same). It is a target of manual 3.2, marked as a candidate.
 5. **Stance dependence.** Step height uses sensor heights measured for a stance. The bridge corrects this from the foot positions; on the real robot M1/M4 should provide the floor reference. H itself has two definitions in the project (zero pose 85.4 mm vs. M4 stance 76.6 mm): the team must pick one.
@@ -216,7 +216,7 @@ At the boundary the signal wobbles. With one threshold the flag would flip on an
 At rest the accelerometer length equals gravity (9.81 m/s^2). If it reads much more or less, the robot is accelerating or hitting something, and the direction is not gravity. Using it would tilt the estimate. I accept 7.8 to 11.8 m/s^2.
 
 **Q6. How does the robot decide that a step is climbable?**
-The low beam sees a near surface. The 30-degree down ray hits the step; from its reading I compute the height `z - d sin(a)` (with the body pitch added to the angle). If the high beam sees nothing within 1 L and the height is at most 30% of H, the class is `climb_candidate`. That is the project promise (climb 30% H). Everything else near is `go_around`.
+The low beam sees a near surface. The 30-degree down ray hits the step; from its reading I compute the height `z - d sin(a)` (with the body pitch added to the angle). If the high beam sees nothing within 1 L and the height is at most the climb limit (26 mm, what M4's robot really climbs; the project promise is 30% of H), the class is `climb_candidate`. Everything else near is `go_around`.
 
 **Q7. Why only "candidate" and not "climbable"?**
 One ray cannot measure width or depth. A narrow post and a wide step look the same. The decision belongs to M4's behavior or the operator, who can look from several positions.

@@ -3,10 +3,17 @@
 m3:
   height_tolerance_m: 0.006
   level_limit_rad: 0.05
+  # What the robot can climb, measured by M4 in MuJoCo (m4-demo/STATUS.md: climbs 20, 23 and 26 mm, a 30 mm step blocks it).
+  # Without this M3 would use 30% of its own H (35 mm), which includes the side sensor brackets and is more than the legs can do.
+  climb_limit_m: 0.026
+  warmup_samples: 3        # a slot has no distance until 3 readings are in (after a reset or at start)
+  wall_smoothing: 0.5      # weight of the previous wall result: steadies the angle of a noisy sensor pair
   goal_marker:
     id: 7
     dictionary: DICT_4X4_50
     marker_side_m: 0.08
+    min_marker_px: 15      # smaller markers are rejected (position can be metres wrong)
+    max_range_m: 1.8       # farther markers are rejected
     image_size_px: [320, 240]
     intrinsics: [[300.0, 0.0, 160.0], [0.0, 300.0, 120.0], [0.0, 0.0, 1.0]]
     distortion: [0.0, 0.0, 0.0, 0.0, 0.0]

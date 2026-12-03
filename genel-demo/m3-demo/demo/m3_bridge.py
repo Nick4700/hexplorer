@@ -48,7 +48,6 @@ class StanceAdapter:
         cfg = pipeline.config
         self.origin_nominal = float(cfg["standing_origin_z_m"])
         self.sensor_dz = [s["z_floor_m"] - self.origin_nominal for s in terrain.sensors]   # govde orijinine gore
-        self.top_dz = float(cfg["H_m"]) - self.origin_nominal
         self.origin = self.origin_nominal
 
     def body_height_from(self, data):
@@ -66,8 +65,7 @@ class StanceAdapter:
             self.origin = h
             terrain = self.pipe.terrain
             for s, dz in zip(terrain.sensors, self.sensor_dz):
-                s["z_floor_m"] = h + dz
-            terrain.H = h + self.top_dz
+                s["z_floor_m"] = h + dz          # only the sensor heights follow the stance; H and the climb limit stay fixed
         return self.pipe.process_packet(packet)
 
 

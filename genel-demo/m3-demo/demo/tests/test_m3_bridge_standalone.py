@@ -118,10 +118,9 @@ def test_flat_floor_is_clear_at_both_stances(h):
 def test_without_stance_compensation_flat_floor_looks_like_a_ledge():
     """Control: M3's own pipeline without the stance fix calls a flat floor a ledge at the zero-pose stance."""
     pipe = m3_bridge.make_pipeline()
-    kinds = set()
-    for _ in range(5):
-        kinds.add(pipe.process_packet({"topic": "telemetry", "data": telemetry(H_ZERO_POSE)})["data"]["ahead"]["kind"])
-    assert kinds == {"ledge_candidate"}, kinds
+    kinds = [pipe.process_packet({"topic": "telemetry", "data": telemetry(H_ZERO_POSE)})["data"]["ahead"]["kind"] for _ in range(5)]
+    assert kinds[:2] == ["unknown", "unknown"]                                  # warm-up: 3 readings before a result
+    assert set(kinds[2:]) == {"ledge_candidate"}, kinds
 
 
 def test_goes_unknown_when_telemetry_stops():

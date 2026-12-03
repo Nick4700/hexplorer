@@ -121,7 +121,7 @@ def test_without_stance_compensation_flat_floor_looks_like_a_ledge():
                 tel = {"topic": "telemetry", "data": dict(s.last["telemetry"])}
                 kinds.add(pipe.process_packet(tel)["data"]["ahead"]["kind"])
                 await asyncio.sleep(0.1)
-            assert kinds == {"ledge_candidate"}, kinds
+            assert kinds - {"unknown"} == {"ledge_candidate"}, kinds          # "unknown" only while the filter warms up
     run(go())
 
 

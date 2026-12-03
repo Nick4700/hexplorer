@@ -9,7 +9,7 @@ M3'un kodu bu klasorun kokunde (PR #2, Ahmet, **degistirilmedi**): `laptop/perce
 | `demo/esp32/two_tof_wall/` | **Demo 3.** Iki VL53L0X -> ESP32: iki mesafeyi seri porta yazar |
 | `demo/two_tof_wall.py` | **Demo 3.** Seri porttan (ya da stdin / sim) okur, duvar mesafesi ve acisini canli yazar (M3'un `Terrain.wall` hesabi) |
 | `demo/m3_bridge.py` | M3'u M5'in koprusune baglar: telemetriyi okur, `perception` konusunu yayinlar |
-| `demo/tests/` | 77 test, donanimsiz (M5 koprusu yerine sahte kopru kullanir) |
+| `demo/tests/` | 118 test, donanimsiz (M5 koprusu yerine sahte kopru kullanir) |
 
 Testler (bu klasorden, baska modul gerekmez): `PY=~/venvs/genel-demo/bin/python ./run_tests.sh` (PR #2'nin 14 testi + C++ testi + buradaki 77). Gercek M5 koprusu ve M4 robotuyla: `cd ../integration && python genel_demo.py test-m3-bridge`; uygulamayla birlikte: `python genel_demo.py --robot mujoco --m3`.
 

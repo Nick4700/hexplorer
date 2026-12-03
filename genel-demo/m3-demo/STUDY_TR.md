@@ -74,8 +74,8 @@ ESP32 sketch'inde (demo 1): `mpu6050_si.h` ham 16 bitlik sayıları SI birimine 
 | Tür | Anlamı | Kural (kısa) |
 |---|---|---|
 | `clear` | 1 L içinde bir şey yok | yüksek ve alçak ikisi de geçerli, ikisi de L'den uzak |
-| `go_around` | duvar ya da çok büyük bir şey | ikisi de yakın; ya da biri yakın ama geçilebilirlik testi başarısız |
-| `climb_candidate` | bacakların çıkabileceği basamak | yalnızca alçak ışın yakın, yüksek ışın L'den ötede serbest ve kestirilen yükseklik H'nin en çok %30'u |
+| `go_around` | duvar ya da çok büyük bir şey | ikisi de yakın; ya da biri yakın ama geçilebilirlik testi başarısız; ya da yalnızca eğik ışın bir şey görüyor (alçak basamak: üstü ya da daha yüksek basamağın yüzü olabilir) |
+| `climb_candidate` | bacakların çıkabileceği basamak | yalnızca alçak ışın yakın, yüksek ışın L'den ötede serbest ve kestirilen yükseklik en çok tırmanma sınırı kadar (`config/perception.yaml` içinde `climb_limit_m` = 26 mm, M4'ün robotunun tırmanabildiği; varsayılan H'nin %30'u). Eğik ışın basamağın üstüne, dik yüzün arkasına düşmeli |
 | `crawl_candidate` | altından geçilecek çıkıntı | yalnızca yüksek ışın yakın, alçak ışın serbest ve yüksek ışın konisinin alt kenarı H'nin %60'ı artı bir tolerans üstünde |
 | `ledge_candidate` | zemin aşağı düşüyor | aşağı ışın zeminden tolerans kadar fazla aşağı okuyor ve alçak ışın bir şey görmüyor |
 | `unknown` | anlaşılamıyor | eksik ya da geçersiz veri, ya da robot ters |
@@ -173,7 +173,7 @@ Telemetri 1 s susarsa algılama `unknown` olur (bilinçli bir M3 kararı: veri y
 ## Sonuçlar (burada ölçüldü)
 | Madde | Sonuç |
 |---|---|
-| M3 testleri | 14 (PR #2, 1'i atlanır) + 77 (bu klasör, ayrıca C++ testi) geçti: `./run_tests.sh` |
+| M3 testleri | 14 (PR #2, eşlik testi dahil) + 118 (bu klasör, ayrıca C++ testi) geçti: `./run_tests.sh` |
 | C++ yönelim testi | `Orientation: PASS` |
 | `telemetry.example.jsonl` tekrar oynatma | `clear`, `climb_candidate` (0.12 m, 24.9 mm), `unknown` (ters), `crawl_candidate`, `go_around` |
 | İşaret demosu | ID 7, 0.404 m'de, bearing 0.07 derece (el hesabı 0.40 m) |
@@ -182,7 +182,7 @@ Telemetri 1 s susarsa algılama `unknown` olur (bilinçli bir M3 kararı: veri y
 
 ## Sözleri TUTMAYAN ya da kanıtlanmayan şeyler
 1. **Hiçbir donanım denenmedi.** Sketch'ler derleniyor ve zincir bilgisayarda kontrol edildi, ama gerçek ESP32, MPU6050 ya da VL53L0X'te hiçbir şey çalışmadı. Doğruluk sayıları formüllerden (ve onlara karşı 63 durumluk kontrolden) geliyor, cetvelle ölçülmedi.
-2. **M1'in sensör yerleşimi geçici (placeholder).** `front_low` sensörü zeminden 44.6 mm yüksekte, ama H'nin %30'u 35 mm. Tam %30 H'lik bir basamak bu ışının altından geçebilir. M3 buna uyarı verir (`--strict-front-low` hata yapar). Çözmek için M1 sensörü alçaltmalı ya da M3 alçak basamakları görmenin ikinci bir yolunu bulmalı.
+2. **M1'in sensör yerleşimi geçici (placeholder) (bkz. `FIXES.md`).** `front_low` sensörü zeminden 44.6 mm yüksekte, ama H'nin %30'u 35 mm. Tam %30 H'lik bir basamak bu ışının altından geçebilir. M3 buna uyarı verir (`--strict-front-low` hata yapar). Çözmek için M1 sensörü alçaltmalı ya da M3 alçak basamakları görmenin ikinci bir yolunu bulmalı.
 3. **Tek ışın, tek koni.** Basamak yalnızca "aday": genişlik ve derinlik bilinmiyor. İki ışın arasındaki ince bir engel kaçabilir.
 4. **Uçurum algılayıcı zayıf.** Tek başına menzil dışı bir aşağı ışın düşüşü kanıtlamaz (koyu ya da parlak zemin aynı görünür). Manual 3.2'nin hedefidir, aday olarak işaretlidir.
 5. **Duruşa bağımlılık.** Basamak yüksekliği, bir duruş için ölçülmüş sensör yüksekliklerini kullanır. Köprü bunu ayak konumlarından düzeltir; gerçek robotta M1/M4 zemin referansını vermeli. H'nin kendisinin projede iki tanımı var (sıfır poz 85.4 mm, M4 duruşu 76.6 mm): ekip birini seçmeli.

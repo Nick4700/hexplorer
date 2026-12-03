@@ -15,6 +15,15 @@ class Terrain:
         self.max_range_m = float(geometry.get("max_range_m", 1.2))
         fov_full_deg = float(geometry.get("fov_full_deg", 25.0))
         strict_front_low = bool(geometry.get("strict_front_low", True))
+        # What the robot can really climb. Default: 30% of H (the project promise). M3's H includes the side sensor brackets,
+        # M4's does not, so a config can give the measured capacity instead (config/perception.yaml: climb_limit_m).
+        self.climb_limit = float(geometry.get("climb_limit_m", 0.3 * self.H))
+        # A slot gives a distance only after this many readings (the median of 1-2 readings is not a filter result).
+        self.warmup = int(geometry.get("warmup_samples", 1))
+        # Weight of the previous wall result (0 = no smoothing): a noisy sensor pair gives a jumpy angle.
+        self.wall_smoothing = float(geometry.get("wall_smoothing", 0.0))
+        if not 1 <= self.warmup <= 3 or not 0.0 <= self.wall_smoothing < 1.0 or not 0.0 < self.climb_limit < self.H:
+            raise ValueError("Invalid warmup_samples, wall_smoothing or climb_limit_m")
 
         if (len(self.sensors) != 7 or not 0 < self.L < self.max_range_m or
                 not 0 < self.tolerance < 0.3 * self.H or
@@ -43,8 +52,9 @@ class Terrain:
 
     def reset(self):
         self.history = [deque(maxlen=3) for _ in self.sensors]
+        self._wall_prev = {"left": None, "right": None}
 
-    def filter(self, samples):
+    def filter(self, samples, warmup=None):
         # null = invalid/missing. A validated no-return is represented separately.
         if len(samples) != 7:
             raise ValueError("Expected seven ToF slots")
@@ -58,7 +68,7 @@ class Terrain:
                   and (value > 0 if self.min_range_m == 0.0 else value >= self.min_range_m)
                   and value <= self.max_range_m):
                 history.append(value)
-                filtered.append(median(history))
+                filtered.append(median(history) if len(history) >= (self.warmup if warmup is None else warmup) else None)
             else:
                 history.clear()
                 filtered.append(None)
@@ -78,15 +88,27 @@ class Terrain:
             "angle_rad": atan2(dy, dx),
         }
 
-    def update(self, samples, roll_rad, pitch_rad, upside_down):
+    def _smooth(self, walls):
+        a = self.wall_smoothing
+        out = {}
+        for side, w in walls.items():
+            prev = self._wall_prev[side]
+            if w is not None and a > 0.0 and prev is not None:
+                w = {k: a * prev[k] + (1.0 - a) * w[k] for k in w}
+            self._wall_prev[side] = w
+            out[side] = w
+        return out
+
+    def update(self, samples, roll_rad, pitch_rad, upside_down, warmup=None):
+        """warmup: readings needed per slot before a result (None = the configured value; 1 for a single --once sample)."""
         if upside_down:
             self.reset()
             return {"ahead": {"kind": "unknown"}, "walls": {"left": None, "right": None}}
-        ranges = self.filter(samples)
-        walls = {
+        ranges = self.filter(samples, warmup)
+        walls = self._smooth({
             "left": self.wall(3, 4, ranges, 1),
             "right": self.wall(5, 6, ranges, -1),
-        }
+        })
         high, low, down = ranges[:3]
         near_high = high is not None and high <= self.L
         near_low = low is not None and low <= self.L
@@ -96,6 +118,7 @@ class Terrain:
         # The downward ray is a centre-ray estimate. Use it only near level and at
         # standing height. Roll/pitch limit is a tuning parameter in the geometry.
         level_limit = self.sensors[2]["level_limit_rad"]
+        angled_object = None      # height of something the angled beam sees ahead (within 1 L) that the two flat beams may miss
         if abs(roll_rad) <= level_limit and abs(pitch_rad) <= level_limit and down is not None:
             middle = self.sensors[2]
             angle = middle["down_rad"] + pitch_rad
@@ -105,8 +128,12 @@ class Terrain:
             if near_low and isfinite(down):
                 hit_x = middle["x_m"] + down * cos(angle)
                 riser_x = self.sensors[1]["x_m"] + low
-                if height > self.tolerance and hit_x >= riser_x - self.tolerance:
+                # The ray must land on the step TOP, behind the riser. A hit on the riser face (hit_x ~ riser_x) gives only
+                # the height of the point it hit, not the step height: not trusted.
+                if height > self.tolerance and hit_x >= riser_x + self.tolerance:
                     ahead["height_m"] = height
+            if isfinite(down) and height > self.tolerance and down * cos(angle) <= self.L:
+                angled_object = height
 
         if near_high and near_low:
             ahead["kind"] = "go_around"
@@ -118,12 +145,22 @@ class Terrain:
                 ahead["kind"] = "go_around"
         elif near_low:
             height = ahead["height_m"]
-            if high is not None and high > self.L and height is not None and height <= 0.3 * self.H:
+            if high is not None and high > self.L and height is not None and height <= self.climb_limit:
                 ahead["kind"] = "climb_candidate"
             else:
                 ahead["kind"] = "go_around"
         elif ahead["ledge"]:
             ahead["kind"] = "ledge_candidate"
         elif high is not None and low is not None:
-            ahead["kind"] = "clear"
+            if angled_object is None:
+                ahead["kind"] = "clear"
+            else:
+                # Both flat beams pass over it (M1 mounts front_low 44.6 mm up); only the angled beam sees something.
+                # One angled beam cannot tell the top of a low step from the FACE of a taller one: a 40 mm step's face at
+                # 24 mm height reads exactly like a 24 mm step's top, and while the robot approaches, the face height only
+                # creeps up (about 3 mm per reading), so "three steady readings" would still call it climbable.
+                # So this is never a climb candidate: "go around" until the low beam sees the riser. (Lowering front_low
+                # below the climb limit, M1, makes the normal rule above work.)
+                ahead["kind"] = "go_around"
+                ahead["distance_m"] = down * cos(angle)
         return {"ahead": ahead, "walls": walls}

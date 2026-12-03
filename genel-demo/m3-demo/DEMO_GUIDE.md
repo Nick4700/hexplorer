@@ -8,7 +8,7 @@ Do the setup once, before the audience arrives.
 
 ## Setup (once)
 ```
-PY=$PY ./run_tests.sh                                       # M3's own 14 tests OK, Orientation: PASS, 77 passed
+PY=$PY ./run_tests.sh                                       # M3's own 14 tests OK, Orientation: PASS, 118 passed
 mkdir -p demo/samples && $PY tools/perception/generate_test_inputs.py --out-dir demo/samples
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic tools/perception/orientation_cli.cpp -o demo/samples/orientation_cli
 ```
@@ -66,6 +66,6 @@ Backup: the numbers above are in `STUDY.md` Part C.
 - **Why a filter on the IMU?** The accelerometer is noisy and gets fooled while walking; the gyro drifts. The filter takes the fast part from the gyro and the slow part from gravity.
 - **Why does the upside-down flag have two thresholds?** To stop it flickering (hysteresis): on at about 120 degrees, off at about 100.
 - **Is it real hardware?** No. The sketches compile and the chain is tested on the computer, but nothing ran on a real board. `STUDY.md` Part C lists this.
-- **Does the robot see steps of 30% H?** In theory yes, but M1's low sensor is at 44.6 mm and 30% H is 35 mm, so the beam may pass over. This is a finding for M1; M3 prints a warning for it.
+- **Does the robot see steps it can climb (26 mm)?** Not with M1's current sensor: front_low is 44.6 mm up, so the flat beams pass over low steps. The angled beam still reports them as `go_around` (never `clear`, never climbable); lowering front_low to 25 mm or less (M1) fixes it. Details and tests: `FIXES.md`.
 - **What if the geometry changes again?** Replace the yaml; M3 reads positions and heights from it.
 - **Why did you need `demo/m3_bridge.py`?** PR #2's own loop expected old field names and called every real packet `unknown`; and the sensor heights depend on the standing height (the two stance definitions in the project).

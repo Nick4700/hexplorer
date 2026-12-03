@@ -85,6 +85,7 @@ class PerceptionPipeline:
             resolved_attitude["roll_rad"],
             resolved_attitude["pitch_rad"],
             resolved_attitude["upside_down"],
+            warmup=1 if stateless else None,       # a stateless sample cannot wait for a full median window
         )
         result["orientation"] = resolved_attitude
         result["marker"] = marker

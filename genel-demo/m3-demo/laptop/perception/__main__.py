@@ -7,7 +7,7 @@ import sys
 from threading import Event, Thread
 from time import monotonic
 
-from .adapters import iter_mujoco_csv, normalize_tof_m, parse_tof_token
+from .adapters import iter_mujoco_csv, normalize_telemetry, normalize_tof_m, parse_tof_token
 from .config import load_config
 from .pipeline import PerceptionPipeline, unknown_packet
 from .terrain import Terrain
@@ -100,7 +100,11 @@ async def bridge_loop(terrain, bridge_url, camera):
                     packet = json.loads(await asyncio.wait_for(bridge.recv(), timeout=remaining))
                     if packet.get("topic") != "telemetry":
                         continue
-                    output = perception(terrain, packet["data"], camera.current())
+                    # The robot sends protocol.h telemetry (tof_mm, roll, pitch, 0/1); perception() wants M3's names.
+                    frame = normalize_telemetry(packet, max_range_m=terrain.max_range_m)
+                    if frame is None or frame["attitude"] is None:
+                        raise ValueError("telemetry without ToF or attitude")
+                    output = perception(terrain, {"tof_m": frame["tof_m"], **frame["attitude"]}, camera.current())
                 except (TimeoutError, ValueError, TypeError, KeyError, AttributeError):
                     terrain.reset()
                     output = {
@@ -164,7 +168,7 @@ def _run_once(pipeline, args, out):
         attitude=attitude,
         imu=imu,
         image_path=args.image,
-        stateless=args.stateless,
+        stateless=True,          # one sample: there is no history to filter
     )
     _emit_json(out, output)
 

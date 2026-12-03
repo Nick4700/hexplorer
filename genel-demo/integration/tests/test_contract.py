@@ -161,6 +161,8 @@ def test_interfaces_and_config_copies_equal_the_reference(name):
     checked = 0
     for sub in ("interfaces", "config"):
         for f in sorted((root / sub).glob("*")) if (root / sub).is_dir() else []:
+            if f.name == "perception.yaml":
+                continue                                  # M3's own file (not in main): m3-demo/config/perception.yaml is the source
             ref = REF / sub / f.name
             assert ref.exists(), f"{name}/{sub}/{f.name} is not in the reference copy"
             assert same(f, ref), f"{name}/{sub}/{f.name} differs from the reference copy"
