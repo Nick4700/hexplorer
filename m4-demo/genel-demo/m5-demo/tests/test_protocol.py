@@ -57,7 +57,7 @@ def test_offsets_match_c(c_layout, sname):
 
 
 def test_constants_match_c():
-    text = PROTOCOL_H.read_text()
+    text = PROTOCOL_H.read_text(encoding="utf-8")
     def define(name):
         return int(re.search(rf"#define\s+{name}\s+(0x[0-9a-fA-F]+|\d+)", text).group(1), 0)
     assert define("HEX_PROTOCOL_VERSION") == hp.VERSION

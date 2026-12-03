@@ -4,6 +4,8 @@ Little-endian, packed, no strings (protocol.md rule 4). Each message is a list o
 in the same order as the C struct. tests/test_protocol.py compiles a C++ probe of protocol.h and checks that
 every field has the same offset and every struct the same size (rule 9), so the two cannot drift silently.
 """
+import os
+import socket
 import struct
 from pathlib import Path
 
@@ -11,6 +13,26 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
+
+
+def udp_socket(host, port):
+    """A bound, non-blocking UDP socket for asyncio's create_datagram_endpoint(sock=...).
+
+    Windows only: sending to a port where nobody listens (e.g. the bridge starts before the robot) makes the
+    next receive fail with WSAECONNRESET (10054), and asyncio then stops reading the socket for good. Linux and
+    macOS just drop the ICMP error. SIO_UDP_CONNRESET = FALSE turns that Windows behaviour off.
+    """
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        flag, ret = wintypes.BOOL(False), wintypes.DWORD()
+        ctypes.WinDLL("ws2_32").WSAIoctl(ctypes.c_size_t(s.fileno()), wintypes.DWORD(0x9800000C),  # SIO_UDP_CONNRESET
+                                         ctypes.byref(flag), ctypes.sizeof(flag), None, 0, ctypes.byref(ret),
+                                         None, None)
+    s.bind((host, port))
+    s.setblocking(False)
+    return s
 
 VERSION = 0
 MAGIC = 0x4858  # "HX"

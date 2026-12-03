@@ -36,7 +36,8 @@ def newest_recording():
 async def play(packets, bridge=("127.0.0.1", hp.PORT_TELEMETRY), speed=1.0, loop_forever=False,
                cmd_port=hp.PORT_COMMAND):
     loop = asyncio.get_running_loop()
-    transport, _ = await loop.create_datagram_endpoint(asyncio.DatagramProtocol, local_addr=("127.0.0.1", cmd_port))
+    transport, _ = await loop.create_datagram_endpoint(asyncio.DatagramProtocol,
+                                                          sock=hp.udp_socket("127.0.0.1", cmd_port))
     sent = 0
     try:
         while True:
@@ -50,6 +51,10 @@ async def play(packets, bridge=("127.0.0.1", hp.PORT_TELEMETRY), speed=1.0, loop
             if not loop_forever:
                 return sent
     finally:
+        for _ in range(100):  # Windows (proactor) sends asynchronously: let the queue drain before closing
+            if not transport.get_write_buffer_size():
+                break
+            await asyncio.sleep(0.005)
         transport.close()
 
 

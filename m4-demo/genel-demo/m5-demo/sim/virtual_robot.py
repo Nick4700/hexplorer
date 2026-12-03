@@ -28,7 +28,8 @@ import hexproto as hp  # noqa: E402
 
 
 def find_m4_dir():
-    cands = [os.environ.get("HEX_M4_DIR"), hp.REPO / "m4-demo", hp.REPO.parent / "m4" / "m4-demo"]
+    cands = [os.environ.get("HEX_M4_DIR"), hp.REPO / "m4-demo", hp.REPO.parent / "m4" / "m4-demo",
+             hp.REPO.parent]  # genel-demo inside m4-demo (branch ali/m4-demo layout)
     for c in cands:
         if c and (Path(c) / "python" / "gait.py").exists():
             return Path(c)
@@ -525,7 +526,7 @@ async def serve(kind="kinematic", host="0.0.0.0", port=hp.PORT_COMMAND, bridge_h
     geom = hp.geometry()
     robot = VirtualRobot(make_motion(kind, geom), bridge_host, telemetry_port, **kw)
     loop = asyncio.get_running_loop()
-    transport, _ = await loop.create_datagram_endpoint(lambda: robot, local_addr=(host, port))
+    transport, _ = await loop.create_datagram_endpoint(lambda: robot, sock=hp.udp_socket(host, port))
     task = asyncio.create_task(robot.run())
     return robot, transport, task
 
