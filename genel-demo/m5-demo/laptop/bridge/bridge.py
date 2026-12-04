@@ -304,9 +304,16 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class _HTTPServer(http.server.ThreadingHTTPServer):
+    # The default listen backlog is 5. Linux queues extra connections, Windows refuses them, so the 3D twin's
+    # ~15 parallel mesh requests failed with ERR_CONNECTION_REFUSED on Windows.
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def start_http(port, host="127.0.0.1"):
     handler = functools.partial(_QuietHandler, directory=str(hp.REPO))
-    httpd = http.server.ThreadingHTTPServer((host, port), handler)
+    httpd = _HTTPServer((host, port), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
@@ -315,7 +322,7 @@ async def start(robot_host="127.0.0.1", robot_port=hp.PORT_COMMAND, telemetry_po
                 ws_port=8765, ws_host="127.0.0.1", record_dir=None, udp_host="0.0.0.0"):
     bridge = Bridge(robot_host, robot_port, recorder=Recorder(record_dir))
     loop = asyncio.get_running_loop()
-    transport, _ = await loop.create_datagram_endpoint(lambda: bridge, local_addr=(udp_host, telemetry_port))
+    transport, _ = await loop.create_datagram_endpoint(lambda: bridge, sock=hp.udp_socket(udp_host, telemetry_port))
     server = await ws_serve(bridge.ws_handler, ws_host, ws_port)
     task = asyncio.create_task(bridge.run_loops())
     return bridge, transport, server, task

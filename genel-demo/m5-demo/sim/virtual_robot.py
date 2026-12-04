@@ -525,7 +525,7 @@ async def serve(kind="kinematic", host="0.0.0.0", port=hp.PORT_COMMAND, bridge_h
     geom = hp.geometry()
     robot = VirtualRobot(make_motion(kind, geom), bridge_host, telemetry_port, **kw)
     loop = asyncio.get_running_loop()
-    transport, _ = await loop.create_datagram_endpoint(lambda: robot, local_addr=(host, port))
+    transport, _ = await loop.create_datagram_endpoint(lambda: robot, sock=hp.udp_socket(host, port))
     task = asyncio.create_task(robot.run())
     return robot, transport, task
 

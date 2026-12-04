@@ -168,7 +168,7 @@ async def serve(host="0.0.0.0", port=hp.PORT_COMMAND, bridge_host="127.0.0.1", t
     geom = hp.geometry()
     robot = MujocoRobot(make_motion(geom), bridge_host, telemetry_port, **kw)
     loop = asyncio.get_running_loop()
-    transport, _ = await loop.create_datagram_endpoint(lambda: robot, local_addr=(host, port))
+    transport, _ = await loop.create_datagram_endpoint(lambda: robot, sock=hp.udp_socket(host, port))
     return robot, transport, asyncio.create_task(robot.run())
 
 
