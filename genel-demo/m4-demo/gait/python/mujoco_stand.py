@@ -27,33 +27,73 @@ PARTS = ("coxa", "femur", "tibia")
 
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-# M1's model: the repo-level geometry/ folder (present once main is merged), else a local copy in m1_model/
-M1_XML_CANDIDATES = [os.path.join(_HERE, "..", "..", "geometry", "models", "hexplorer.xml"),
-                     os.path.join(_HERE, "..", "m1_model", "geometry", "models", "hexplorer.xml")]
+# M1's model (real CAD meshes). Searched in this order: a geometry/ folder next to m4-demo (M4 alone with M1's files),
+# M1's own demo folder in the combined repo, a local copy in m1_model/ (git-ignored).
+_M1_REL = os.path.join("geometry", "models", "hexplorer.xml")
+M1_XML_CANDIDATES = [os.path.join(_HERE, "..", "..", _M1_REL),
+                     os.path.join(_HERE, "..", "..", "..", "m1-demo", _M1_REL),
+                     os.path.join(_HERE, "..", "m1_model", _M1_REL)]
+DEFAULT_SOURCE = "m1"      # agreed default: M1's CAD model. "mine" = the simple model generated from geometry.yaml
+
+
+def find_m1_xml():
+    """Path of M1's hexplorer.xml, or None if no copy is found."""
+    return next((p for p in M1_XML_CANDIDATES if os.path.exists(p)), None)
+
+
+def add_geoms(xml, geoms):
+    """Put extra geom XML (strings) into the world of a model's XML."""
+    return xml.replace("</worldbody>", "".join(geoms) + "</worldbody>", 1)
 
 
 def add_step(xml, x_start, height):
     """Add a wide step (a box that starts at x_start metres in front of the body origin and goes on) to a model's XML."""
-    box = ('<geom name="step" type="box" pos="%g 0 %g" size="2 1 %g" rgba="0.8 0.5 0.3 1" '
-           'contype="1" conaffinity="1" friction="0.8 0.02 0.001"/>' % (x_start + 2.0, height / 2, height / 2))
-    return xml.replace("</worldbody>", box + "</worldbody>", 1)
+    return add_geoms(xml, [step_geom(x_start, height)])
 
 
-def load_model(source=None, step=None):
-    """source "mine": simple model generated from geometry.yaml (tools/gen_mujoco.py).
-    source "m1": M1's model with the real CAD meshes (repo geometry/models/, or a local copy in m1_model/).
-    Default comes from the environment variable HX_MODEL (the --m1-model flag sets it)."""
-    source = source or os.environ.get("HX_MODEL", "mine")
+def step_geom(x_start, height):
+    return ('<geom name="step" type="box" pos="%g 0 %g" size="2 1 %g" rgba="0.8 0.5 0.3 1" '
+            'contype="1" conaffinity="1" friction="0.8 0.02 0.001"/>' % (x_start + 2.0, height / 2, height / 2))
+
+
+WALL_THICKNESS = 0.010
+WALL_HEIGHT = 0.100
+
+
+def wall_geoms(segments):
+    """XML boxes for wall segments [(x1, y1, x2, y2), ...] in metres (world frame, robot starts at the origin).
+    Each box is WALL_THICKNESS thick and WALL_HEIGHT high, centred on its segment, and a little longer than it so that
+    walls meeting at a corner leave no gap. Geoms are named wall_0, wall_1, ..."""
+    out = []
+    for i, (x1, y1, x2, y2) in enumerate(segments):
+        length = math.hypot(x2 - x1, y2 - y1) + WALL_THICKNESS
+        out.append('<geom name="wall_%d" type="box" pos="%g %g %g" euler="0 0 %g" size="%g %g %g" '
+                   'rgba="0.55 0.55 0.6 1" contype="1" conaffinity="1" friction="0.8 0.02 0.001"/>' % (
+                       i, (x1 + x2) / 2, (y1 + y2) / 2, WALL_HEIGHT / 2, math.atan2(y2 - y1, x2 - x1),
+                       length / 2, WALL_THICKNESS / 2, WALL_HEIGHT / 2))
+    return out
+
+
+def load_model(source=None, step=None, walls=None):
+    """source "m1": M1's model with the real CAD meshes (the default; see find_m1_xml for where it is looked for).
+    source "mine": simple model generated from geometry.yaml (tools/gen_mujoco.py).
+    If source is not given, the environment variable HX_MODEL decides (the --my-model flag sets it to "mine"), else "m1".
+    step = (x_start, height): a wide step in the way. walls = [(x1, y1, x2, y2), ...]: wall segments (see wall_geoms)."""
+    source = source or os.environ.get("HX_MODEL", DEFAULT_SOURCE)
+    extra = ([step_geom(*step)] if step else []) + (wall_geoms(walls) if walls else [])
     if source == "m1":
-        for path in M1_XML_CANDIDATES:
-            if os.path.exists(path):
-                if step is None:
-                    return mujoco.MjModel.from_xml_path(path)
-                text = open(path).read().replace('meshdir="meshes"', 'meshdir="%s"' % os.path.join(os.path.dirname(path), "meshes"))
-                return mujoco.MjModel.from_xml_string(add_step(text, *step))
-        raise FileNotFoundError("M1 model not found: merge main (geometry/models) or see README 'M1 model'")
+        path = find_m1_xml()
+        if path is None:
+            raise FileNotFoundError("M1 model not found (looked for %s). Put M1's geometry/ folder next to m4-demo, "
+                                    "or use the simple model: --my-model" % ", ".join(os.path.normpath(p) for p in M1_XML_CANDIDATES))
+        if not extra:
+            return mujoco.MjModel.from_xml_path(path)
+        with open(path) as f:
+            text = f.read()
+        text = text.replace('meshdir="meshes"', 'meshdir="%s"' % os.path.join(os.path.dirname(path), "meshes"))
+        return mujoco.MjModel.from_xml_string(add_geoms(text, extra))
     xml = gen_mujoco.build_xml(hexlib.GEOMETRY)
-    return mujoco.MjModel.from_xml_string(add_step(xml, *step) if step else xml)
+    return mujoco.MjModel.from_xml_string(add_geoms(xml, extra) if extra else xml)
 
 
 def stand_angles(reach, height, raised=(), lift=0.015):
@@ -186,10 +226,11 @@ def main():
     ap.add_argument("--tripod", choices=["A", "B"], help="lift this tripod group 15 mm: the other three legs carry the weight")
     ap.add_argument("--sweep", action="store_true", help="try stance reaches 15..40 mm")
     ap.add_argument("--view", action="store_true", help="open the MuJoCo window")
-    ap.add_argument("--m1-model", action="store_true", help="use M1's CAD-mesh model instead of my simple one")
+    ap.add_argument("--my-model", action="store_true", help="use my simple model (from geometry.yaml) instead of M1's CAD model (the default)")
+    ap.add_argument("--m1-model", action="store_true", help="old name: M1's model is the default now, this changes nothing")
     a = ap.parse_args()
-    if a.m1_model:
-        os.environ["HX_MODEL"] = "m1"
+    if a.my_model:
+        os.environ["HX_MODEL"] = "mine"
     if a.view:
         view()
         return

@@ -186,13 +186,15 @@ if (hx_leg_ik(HX_LEG_FL, foot, &q) == HX_OK &&
 
 
 ## M1's real CAD model in MuJoCo
-My own model uses simple shapes. M1's model uses the real STL meshes. Add `--m1-model` to any MuJoCo command:
+M1's model (real STL meshes) is the **default** in every MuJoCo command. My own simple model (shapes generated from
+`geometry.yaml`) is still there: add `--my-model` to use it.
 ```
-./mj.sh python/mujoco_walk.py --view --m1-model
-./mj.sh python/mujoco_stand.py --view --m1-model
+./mj.sh python/mujoco_walk.py --view               # M1's CAD model (default)
+./mj.sh python/mujoco_walk.py --view --my-model    # my simple model
 ```
-Where the model is found: the repo-level `geometry/models/hexplorer.xml` (it appears when `main` is merged into this
-branch), otherwise a local copy in `m1_model/` (taken from `origin/main`, git-ignored, not pushed).
+(`--m1-model` still works but changes nothing.) Where M1's model is looked for, in this order: `geometry/models/hexplorer.xml`
+next to `m4-demo/`, `../m1-demo/geometry/models/` (the combined demo), a local copy in `m1_model/` (git-ignored).
+If none is found the command stops with a message that says so.
 Same walking code, same actuator names; the walk gives the same results on both models (40 mm/s, femur peak 54% of stall).
 
 ## Turning, backward, climbing, maze with legs (MuJoCo)
@@ -200,11 +202,11 @@ Same walking code, same actuator names; the walk gives the same results on both 
 ./mj.sh python/mujoco_walk.py --step-length -0.04                  # walk backward
 ./mj.sh python/mujoco_walk.py --step-length 0 --turn 15            # turn in place, 15 deg per step (left)
 ./mj.sh python/mujoco_walk.py --body-height 0.055 --step-height 0.026 --step-up 23 --seconds 25   # climb a 23 mm (0.3 H) step
-./mj.sh ../laptop/behavior/maze_walk.py --width 4 --height 3 --seed 2          # the maze plan, walked by the legs
+./mj.sh ../laptop/behavior/maze_walk.py --width 4 --height 3 --seed 2          # the maze plan, walked by the legs, with the maze walls in the physics
 ./mj.sh python/mujoco_selfright_try.py                              # old experiment: self-righting (cancelled)
 ```
 Add `--view` to any walk to watch it. Turn limits: turn in place is fine up to 20 deg per step; with 40 mm steps even 5 deg breaks the joint limits, so curves use short steps.
-`maze_walk.py` walks one cell with 5 gait cycles and turns until the IMU yaw matches. It checks the position error against the corridor tolerance (the physics has no walls).
+`maze_walk.py` walks one cell with 5 gait cycles and turns until the IMU yaw matches. The maze walls are boxes in the physics (10 mm thick, 100 mm high, one on every closed cell side). It checks the position error against the corridor tolerance and counts the physics steps in which any robot part touched a wall (must be 0). `--no-walls` leaves them out.
 
 ## More guides
 - `DEMO_GUIDE.md`: how to present the four demos (commands, what to say, what to expect).

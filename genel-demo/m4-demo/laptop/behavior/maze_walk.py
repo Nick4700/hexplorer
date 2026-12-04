@@ -4,8 +4,10 @@ wall_follow.run() says what to do (turn left/right, go one cell). Here every com
   - one cell: tripod steps of 35 mm for 5 gait cycles = exactly 0.35 m
   - a turn: turning in place (up to 15 degrees per step) until the heading is right
 A heading controller keeps the robot straight and finishes each turn (the IMU yaw is compared to the wanted heading).
-The physics model has no maze walls: what is checked is dead reckoning, i.e. how far the robot ends up from
-the cell centre it should be in. The corridor tolerance is (cell width - foot span) / 2.
+The maze walls are in the physics model (10 mm thick, 100 mm high boxes on every closed cell side), so a robot that
+drifts into a wall really touches it: the run counts physics steps with wall contact (it must be 0). Also checked:
+dead reckoning, i.e. how far the robot ends up from the cell centre it should be in. The corridor tolerance is
+(cell width - foot span) / 2.
 
   ./mj.sh python/maze_walk.py --width 4 --height 3 --seed 2
 """
@@ -48,13 +50,28 @@ def wrap(d):
     return (d + 180.0) % 360.0 - 180.0
 
 
-def run(maze, verbose=True):
+def world_walls(maze):
+    """The maze walls as segments in the robot's start frame: the robot starts at the origin of the world, facing +x,
+    in the middle of the start cell. (The maze frame is shifted to the start cell and turned by -start heading.)"""
+    ang0 = wf.angle_of(maze.start_heading)
+    sx, sy = maze.start
+    a = math.radians(-ang0)
+    ca, sa = math.cos(a), math.sin(a)
+
+    def tf(x, y):
+        x, y = x - sx * maze.cell, y - sy * maze.cell
+        return x * ca - y * sa, x * sa + y * ca
+    return [tf(x1, y1) + tf(x2, y2) for x1, y1, x2, y2 in maze.wall_segments()]
+
+
+def run(maze, verbose=True, walls=True):
     res = wf.run(maze)
     ang0 = wf.angle_of(maze.start_heading)
     sx, sy = maze.start
     cell_len = maze.cell
     step = cell_len * DUTY / CYCLES_PER_CELL          # body moves step/duty per cycle
-    w = mujoco_walk.Walker("tripod", step_length=step, step_height=0.015, speed=FREQ)
+    w = mujoco_walk.Walker("tripod", step_length=step, step_height=0.015, speed=FREQ,
+                         walls=world_walls(maze) if walls else None)
     w.target = (0.0, 0.0)
     psi = 0.0                                          # wanted heading (deg CCW), the IMU yaw is compared to it
     prev_angle = res.keys[0].angle
@@ -96,7 +113,8 @@ def run(maze, verbose=True):
             if verbose:
                 print("  cell (%d,%d): position error %5.1f mm, heading error %+5.1f deg, tilt %.1f" % rows[-1])
     return {"found": res.found, "moves": res.moves, "turns": res.turns, "time": w.t - t_start,
-            "worst_err": worst, "rows": rows, "fell": any(r[4] > 45 for r in rows),
+            "worst_err": worst, "rows": rows, "wall_contacts": w.wall_contacts, "touched": sorted(w.touched),
+            "walls": len(w.wall_ids), "fell": any(r[4] > 45 for r in rows),
             "tolerance": (maze.cell - 0.256) / 2}
 
 
@@ -105,14 +123,19 @@ def main():
     ap.add_argument("--width", type=int, default=4)
     ap.add_argument("--height", type=int, default=3)
     ap.add_argument("--seed", type=int, default=2)
+    ap.add_argument("--no-walls", action="store_true", help="leave the walls out of the physics (dead reckoning check only)")
     a = ap.parse_args()
     m = mz.Maze(a.width, a.height, a.seed)
     print("maze %dx%d seed %d, cell %.2f m" % (a.width, a.height, a.seed, m.cell))
-    r = run(m)
+    r = run(m, walls=not a.no_walls)
     print("goal found by the plan: %s; %d moves, %d turns; walking time %.0f s (%.1f min)" % (
         r["found"], r["moves"], r["turns"], r["time"], r["time"] / 60))
     print("worst position error %.0f mm, corridor tolerance %.0f mm -> %s" % (
         r["worst_err"] * 1000, r["tolerance"] * 1000, "stays in the corridor" if r["worst_err"] < r["tolerance"] else "would hit a wall"))
+    if r["walls"]:
+        print("wall contacts in the physics (%d wall boxes): %d steps%s -> %s" % (
+            r["walls"], r["wall_contacts"], " (" + ", ".join(r["touched"]) + ")" if r["touched"] else "",
+            "never touched a wall" if r["wall_contacts"] == 0 else "TOUCHED A WALL"))
 
 
 if __name__ == "__main__":

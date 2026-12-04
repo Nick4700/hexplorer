@@ -25,7 +25,7 @@ Henüz robot yok. Demo, bu parçaların her birinin tek başına simülasyonda �
 | 2 | Ayak adım döngüsü grafiği | `python3 python/step_cycle_plot.py --leg ML` |
 | 3 | Tripod/dalga animasyonu, 5 canlı parametre | `python3 python/gait_animation.py` |
 | 4 | Labirentte duvar takibi | `python3 ../laptop/behavior/maze_demo.py --seed 3` |
-| + | Fizik (MuJoCo): durma, yürüme, dönme, tırmanma, bacaklı labirent | `./mj.sh python/mujoco_walk.py --view --m1-model` |
+| + | Fizik (MuJoCo): durma, yürüme, dönme, tırmanma, bacaklı labirent | `./mj.sh python/mujoco_walk.py --view` |
 
 ## A2. Robot 60 saniyede
 - Altı bacak, her birinde üç eklem: **coxa** (bacağı yana çevirir, ekseni yukarı), **femur** (kaldırır, ekseni yana), **tibia** (alt bacak, ekseni yana).
@@ -86,7 +86,7 @@ Görünür etki, ayaklarda ölçüldü: yürüyüş türü havada 3 bacak (tripo
 ## A7. Neden bir "üretici" (generator) ve neden MuJoCo
 - **Sabit kodlanmış sayı yok**: `geometry.yaml` -> `tools/gen_geometry.py` -> `build/generated/hx_geometry.h` -> C kodu. CMake üreticiyi otomatik çalıştırır. M1 v1'i yayınlayınca tek dosyayı değiştirdim ve her şey takip etti. Sadece 3 test sabitinde eski sayı vardı.
 - **Python, C kodunu çağırır** (paylaşımlı kütüphane, `ctypes`), yani grafikler ve animasyonlar robotun kullanacağı aynı kodu kullanır.
-- **MuJoCo** bir fizik motorudur. Yerçekimi, temas, sürtünme ve servo tork sınırı ekler. İki model: benim modelim (`tools/gen_mujoco.py`, basit şekiller, yaml'dan üretilir) ve M1'in CAD modeli (`--m1-model`). Aynı yürüme sayılarını verirler; bu bir çapraz kontroldür.
+- **MuJoCo** bir fizik motorudur. Yerçekimi, temas, sürtünme ve servo tork sınırı ekler. İki model: M1'in CAD modeli (varsayılan) ve benim modelim (`tools/gen_mujoco.py`, basit şekiller, yaml'dan üretilir, `--my-model`). Aynı yürüme sayılarını verirler; bu bir çapraz kontroldür.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -148,7 +148,7 @@ Görünür etki, ayaklarda ölçüldü: yürüyüş türü havada 3 bacak (tripo
 - **Kendini doğrultma (self-righting)**: maliyet nedeniyle iptal (daha güçlü servo). Tek deneyim de başarısız oldu.
 
 ## Simülasyonun sınırları (hoca söylemeden önce sen söyle)
-- Fizik modelinde labirent duvarı yok; labirent çalışması sadece konum tahminini (dead reckoning) kontrol eder.
+- Labirent duvarları fizik modelinde kutu olarak vardır; labirent çalışması duvar temaslarını sayar (0 beklenir) ve konum tahminini (dead reckoning) de kontrol eder.
 - Servolar basit konum servosu olarak modellendi (kp, sönüm, tork sınırı), ölçülmedi. Gerçek servolarda boşluk (backlash), gerilim düşmesi ve sınırlı hız var.
 - Atalet kütle merkezi etrafında varsayıldı; sürtünme yaml'daki kauçuk değeri; zemin düz ve rijit.
 - Yaml'daki sensör verileri (konumlar, menzil) M1 montajları tasarlayana kadar yer tutucudur.
@@ -240,7 +240,7 @@ Hobi servoları 50 Hz PWM ile sürülür (PCA9685 50 Hz çalışır), yani komut
 Önce basılmış tek test bacağı (M1'in G1'i): IK hedeflerini verip ayak konumunu ve servo akımını modelle karşılaştırırım; gerçek tork ve hızı ölçerim. Sonra tam robot bir standda, sonra düşük hızda tripod yürüyüşü. Kalibrasyon (sıfırda darbe genişliği, yön, mikrosaniye başına derece) M2'nin yazılımına ait; M4 eklem açılarını yaml'daki kurala göre verir.
 
 **S27. Sırada ne yapardınız, neler eksik?**
-Açık işler: uzun adımlı virajlar, labirent çalışması için fizikte duvarlar, IMU ve ToF kullanan kapalı döngü yürüyüş (engeller, eğimler), ölçülmüş servo verisi ve ekiple H, adım yüksekliği varsayılanı ve C17/C++17 konusunda anlaşmak. Kendini doğrultma iptal.
+Açık işler: uzun adımlı virajlar, IMU ve ToF kullanan kapalı döngü yürüyüş (engeller, eğimler), ölçülmüş servo verisi ve ekiple H, adım yüksekliği varsayılanı ve C17/C++17 konusunda anlaşmak. Kendini doğrultma iptal.
 
 **S28. Çalışmayı nasıl organize ettiniz, git'i nasıl kullandınız?**
 Her şey `genel-demo/m4-demo/` içinde `ali/m4-demo` dalında; `main`'e dokunulmadı ve değişiklikler pull request ile girer. Yaml M1'in dosyası ve hiç düzenlenmez. Her değişiklikte testler çalışır (C için `ctest`, Python için `unittest`). Depoda `README.md` (nasıl çalıştırılır), `STATUS.md` (yapıldı, yapılmadı, açık noktalar) ve bu çalışma dosyası var.

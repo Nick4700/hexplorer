@@ -77,6 +77,24 @@ class Maze:
                     q.append(n)
         return last
 
+    def wall_segments(self):
+        """Every closed cell side (also the outer border) as a segment (x1, y1, x2, y2) in metres.
+        Maze frame: the middle of cell (x, y) is at (x * cell, y * cell); a cell side lies cell/2 away from it."""
+        h = self.cell / 2
+        out = []
+        for (x, y), opened in sorted(self.open.items()):
+            cx, cy = x * self.cell, y * self.cell
+            # each side is written once: N and E of every cell, plus S and W only on the border (they are the N/E of a neighbour otherwise)
+            if 0 not in opened:
+                out.append((cx - h, cy + h, cx + h, cy + h))
+            if 1 not in opened:
+                out.append((cx + h, cy - h, cx + h, cy + h))
+            if y == 0 and 2 not in opened:
+                out.append((cx - h, cy - h, cx + h, cy - h))
+            if x == 0 and 3 not in opened:
+                out.append((cx - h, cy - h, cx - h, cy + h))
+        return out
+
     def passages(self):
         """Number of open connections between cells."""
         return sum(len(s) for s in self.open.values()) // 2

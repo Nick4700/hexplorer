@@ -46,7 +46,7 @@ Say: "changes happen only at safe moments: new step values at each leg's mid-sta
 With `--physics`: measured speed equals the gait maths for every setting (about 1 minute).
 
 ## Demo 3b: the same gait in MuJoCo physics (2 min)
-Run: `./mj.sh python/mujoco_walk.py --view --m1-model`
+Run: `./mj.sh python/mujoco_walk.py --view`
 Say: M1's real CAD model, gravity, friction, servo torque limits. The same gait code drives it.
 Tips: the window opens small; zoom with the scroll wheel. Ignore the `libdecor` message.
 Numbers to quote: speed 40 mm/s = 0.20 body lengths/s (project target: 0.15), prediction was 40.0, no slip, tilt under 1 deg, femur servo peaks at 54% of stall torque.

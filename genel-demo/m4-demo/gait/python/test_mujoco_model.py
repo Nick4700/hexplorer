@@ -190,10 +190,6 @@ class TestWalking(unittest.TestCase):
         self.check(r)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 @unittest.skipIf(mujoco is None, "mujoco is not installed")
 class TestClimbingAndMaze(unittest.TestCase):
     def test_climbs_a_step_of_0_3_H_with_a_raised_body(self):
@@ -220,6 +216,81 @@ class TestClimbingAndMaze(unittest.TestCase):
         r = maze_walk.run(mz.Maze(3, 2, seed=1), verbose=False)
         self.assertTrue(r["found"])
         self.assertFalse(r["fell"])
+        self.assertGreater(r["walls"], 0)                  # the walls are in the physics ...
+        self.assertEqual(r["wall_contacts"], 0, r["touched"])   # ... and the robot never touched one
         self.assertLess(r["worst_err"], r["tolerance"])
         for row in r["rows"]:
             self.assertLess(abs(row[3]), 5.0)              # heading error in degrees at every cell
+
+
+@unittest.skipIf(mujoco is None, "mujoco is not installed")
+class TestDefaultModelAndWalls(unittest.TestCase):
+    def test_default_model_is_m1s_cad_model(self):
+        import os
+        self.assertEqual(mujoco_stand.DEFAULT_SOURCE, "m1")
+        self.assertIsNotNone(mujoco_stand.find_m1_xml(), "M1's model must be found (m1-demo/geometry/models)")
+        old = os.environ.pop("HX_MODEL", None)
+        try:
+            m = mujoco_stand.load_model()
+            self.assertGreater(m.nmesh, 0)                  # real CAD meshes, not simple shapes
+            self.assertEqual(mujoco_stand.load_model("mine").nmesh, 0)
+        finally:
+            if old is not None:
+                os.environ["HX_MODEL"] = old
+
+    def test_both_models_stand_and_walk_the_same(self):
+        speeds = []
+        for source in ("m1", "mine"):
+            r = mujoco_walk.walk(8.0, model=mujoco_stand.load_model(source), gait_name="tripod")
+            self.assertIsNone(r["fell"])
+            self.assertEqual(r["bad_poses"], 0)
+            self.assertAlmostEqual(r["speed"] / r["predicted"], 1.0, delta=0.10)
+            speeds.append(r["speed"])
+        self.assertAlmostEqual(speeds[0] / speeds[1], 1.0, delta=0.05)
+
+    def test_maze_walls_follow_the_tree_structure(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "laptop" / "behavior"))
+        import maze as mz
+        for w, h, seed in ((3, 2, 1), (4, 3, 2), (8, 6, 5)):
+            m = mz.Maze(w, h, seed)
+            n = w * h
+            sides = (w + 1) * h + w * (h + 1)
+            self.assertEqual(len(m.wall_segments()), sides - (n - 1))   # every side except the n-1 passages of the tree
+            self.assertEqual(len(set(m.wall_segments())), len(m.wall_segments()))
+
+    def test_start_cell_has_free_space_around_the_robot(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "laptop" / "behavior"))
+        import maze as mz
+        import maze_walk
+        m = mz.Maze(4, 3, 2)
+        for x1, y1, x2, y2 in maze_walk.world_walls(m):
+            # distance of the origin (robot start) to the wall segment is at least half a cell
+            dx, dy = x2 - x1, y2 - y1
+            t = max(0.0, min(1.0, -(x1 * dx + y1 * dy) / (dx * dx + dy * dy)))
+            self.assertGreaterEqual(math.hypot(x1 + t * dx, y1 + t * dy), m.cell / 2 - 1e-9)
+
+    def test_robot_walking_into_a_wall_touches_it_and_is_stopped(self):
+        # a wall 0.15 m in front of the start, across the way: the contact counter must see it
+        for source in ("m1", "mine"):
+            w = mujoco_walk.Walker("tripod", step_length=0.04, model=mujoco_stand.load_model(source, walls=[(0.15, -0.5, 0.15, 0.5)]),
+                                   walls=[(0.15, -0.5, 0.15, 0.5)])
+            while w.t < 12.0:
+                w.tick()
+            self.assertGreater(w.wall_contacts, 0, source)
+            self.assertTrue(w.touched, source)
+            self.assertLess(w.pose()[0], 0.15, source)      # the wall holds: the body origin never gets past it
+
+    def test_free_walk_beside_a_wall_has_no_contacts(self):
+        w = mujoco_walk.Walker("tripod", step_length=0.04, walls=[(-1.0, 0.3, 1.0, 0.3)])
+        while w.t < 8.0:
+            w.tick()
+        self.assertEqual(w.wall_contacts, 0)
+        self.assertGreater(w.pose()[0], 0.15)
+
+
+if __name__ == "__main__":
+    unittest.main()

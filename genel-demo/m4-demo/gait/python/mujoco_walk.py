@@ -31,12 +31,12 @@ CONTROL_DT = 0.02     # 50 Hz
 
 class Walker:
     def __init__(self, gait_name="tripod", step_length=0.04, step_height=0.015, speed=0.5,
-                 femur_height=None, friction=None, model=None, yaw_step=0.0, step=None):
+                 femur_height=None, friction=None, model=None, yaw_step=0.0, step=None, walls=None):
         env = hexlib.GEOMETRY["operating_envelope"]
         self.gait, self.L, self.H, self.freq = gait_name, step_length, step_height, speed
         self.yaw_step = yaw_step   # body rotation per step in rad (+ = turn left)
         self.height = env["nominal_femur_axis_height"]["value"] if femur_height is None else femur_height
-        self.model = model or mujoco_stand.load_model(step=step)   # step = (x_start, height) of a wide step in the way
+        self.model = model or mujoco_stand.load_model(step=step, walls=walls)   # step = (x_start, height) of a wide step in the way; walls = segments (x1, y1, x2, y2)
         if friction is not None:   # sliding friction of the floor and every robot collision geom
             self.model.geom_friction[:, 0] = friction
         self.data = mujoco.MjData(self.model)
@@ -49,6 +49,10 @@ class Walker:
         self.t = 0.0
         self.target = None   # optional (step_length, yaw_step): the gait eases to it within one cycle (used by maze_walk.py)
         self.bad_poses = 0
+        # walls: ids of the wall geoms; wall_contacts counts physics steps in which any robot part touched a wall
+        self.wall_ids = {mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, "wall_%d" % i) for i in range(len(walls or ()))}
+        self.wall_contacts = 0
+        self.touched = set()      # names of the robot geoms that touched a wall
         self.steps_per_control = int(round(CONTROL_DT / self.model.opt.timestep))
 
     def control(self):
@@ -77,7 +81,16 @@ class Walker:
         self.control()
         for _ in range(self.steps_per_control):
             mujoco.mj_step(self.model, self.data)
+            if self.wall_ids:
+                self._check_walls()
         self.t += CONTROL_DT
+
+    def _check_walls(self):
+        for c in self.data.contact[:self.data.ncon]:
+            if c.geom1 in self.wall_ids or c.geom2 in self.wall_ids:
+                self.wall_contacts += 1
+                other = c.geom2 if c.geom1 in self.wall_ids else c.geom1
+                self.touched.add(mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, other) or "geom%d" % other)
 
     def pose(self):
         R = self.data.xmat[self.torso].reshape(3, 3)
@@ -209,10 +222,11 @@ def main():
     ap.add_argument("--turn", type=float, default=0.0, help="body rotation per step in degrees (+ = left)")
     ap.add_argument("--step-up", type=float, metavar="MM", help="put a wide step of this height (mm) 0.14 m in front of the robot")
     ap.add_argument("--view", action="store_true")
-    ap.add_argument("--m1-model", action="store_true", help="use M1's CAD-mesh model instead of my simple one")
+    ap.add_argument("--my-model", action="store_true", help="use my simple model (from geometry.yaml) instead of M1's CAD model (the default)")
+    ap.add_argument("--m1-model", action="store_true", help="old name: M1's model is the default now, this changes nothing")
     a = ap.parse_args()
-    if a.m1_model:
-        os.environ["HX_MODEL"] = "m1"
+    if a.my_model:
+        os.environ["HX_MODEL"] = "mine"
     kw = dict(gait_name=a.gait, step_length=a.step_length, step_height=a.step_height, speed=a.speed,
               femur_height=a.body_height, friction=a.friction, yaw_step=math.radians(a.turn),
               step=(0.14, a.step_up / 1000.0) if a.step_up else None)

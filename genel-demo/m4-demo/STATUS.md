@@ -63,7 +63,6 @@ points still hold on v1 (crouch to 0.6 H = 46 mm needs a 14 mm femur axis, yaml 
 - Self-righting: **cancelled** by decision (stronger servos cost too much). My one experiment (`python/mujoco_selfright_try.py`, 96 open-loop pushes) did not right the robot, which fits that decision.
 - Climbing works only with a raised body (see "Done in the last step"). A 30 mm step blocks it.
 - Turning together with 40 mm steps breaks the joint limits (turn in place is fine up to 20 deg per step; with 20 mm steps up to 15 deg per step). Curves are done with short steps.
-- Walls are not in the physics: the maze run checks dead reckoning only (the robot does not touch walls).
 - The matplotlib sliders are tested headless (every control, extreme values); I have not tried them by hand on your screen.
 
 ## Done in the last step (2026-12-02, after the push)
@@ -79,7 +78,7 @@ points still hold on v1 (crouch to 0.6 H = 46 mm needs a 14 mm femur axis, yaml 
 - **The cover changes H.** Today's design is naked. H is floor to top of the body in the stand pose, so the final covered robot has a larger H (about 95 mm if the cover just hides the hip servos). The promises are ratios (crouch <= 0.6 H, gap <= 0.8 H, climb 0.3 H). The cover raises the crouched height by the same amount, so crouch and gap get harder, not easier (lowest pose is 80% of H naked, 84% with a cover over the servos; promise 60% and 80%). Climbing 0.3 H grows from 23 mm to 28.5 mm, more than the 26 mm I tested. `python3 tools/audit_geometry.py` prints the table (section 1b). The team should fix how H is defined (naked or covered) before the numbers are used. Details in GEOMETRY_REVIEW.md section 7.
 - **geometry.yaml (v0 numbers; v1 note above) vs the project promises** (details in GEOMETRY_REVIEW.md): crouch <= 0.6 H and the 0.8 H gap not reachable; step height 20-30 mm only with a raised body; legs 36 + 53.8 mm are short (old draft 80 + 120); all 18 servos are MG90S (0.216 N*m) while the docs wanted stronger ones on load-bearing joints. These are M1 decisions; the review note has 4 questions for them.
 - **Torque margin vs the yaml warning.** The yaml says the femur servo nears its limit beyond 25-30 mm reach at 0.8 kg. In MuJoCo with the datasheet torque (0.216 N*m) it is only 46% at 30 mm in a static 3-leg stance. The warning would hold if the real servos give about half the datasheet torque (the yaml itself says real units are often lower, to be measured) or if walking adds dynamic load. So the demo shows margin on paper, not proof. The torque test needs the single-leg stand (M1/M2) to settle it.
-- MuJoCo: two models. Mine (generated from the yaml, simple shapes, default) and M1's official CAD-mesh model (`--m1-model`). The walk gives the same numbers on both, which cross-checks my physics assumptions (inertia about the COM, servo kp/damping).
+- MuJoCo: two models. M1's official CAD-mesh model (**default since 2026-12-04**) and mine (generated from the yaml, simple shapes, `--my-model`). The walk gives the same numbers on both, which cross-checks my physics assumptions (inertia about the COM, servo kp/damping).
 - MuJoCo venv has no PyYAML. `mj.sh` is the workaround (system python + venv packages). Cleaner alternative: `pip install pyyaml` in the venv.
 - At zero pose (femur horizontal, tibia straight down) the feet are 53.8 mm below the femur axis, so the nominal 45 mm standing height needs bent legs (IK gives femur 11.6, tibia -25.4 deg).
 - Wall following in the demo takes about 10 minutes of simulated walking at 40 mm/s for an 8x6 maze (66 moves, 23 m). That is the tripod default speed, so it is slow by design; a faster setting is possible.
@@ -100,11 +99,12 @@ Waiting for your OK before any commit.
 
 ## To do next
 - [ ] Send GEOMETRY_REVIEW.md to M1 (crouch 0.6 H, 0.8 H gap, step height, short legs, servo torque).
-- [ ] Decide the step-height default: config says 30 mm, the legs only allow about 15 mm at the standing height.
-- [ ] Make `--m1-model` the default once the team agrees.
+- [x] Step-height default is now 15 mm in all 5 copies of config/gait_params.yaml (done 2026-12-04; the legs only allow about 15 mm at the standing height).
+- [x] M1's model is the default now (`--my-model` for mine), done 2026-12-04; found in `../m1-demo/geometry` too, so it works on a fresh clone.
 - [x] Smooth swing path, turning, backward walking, climbing, maze + legs (done 2026-12-02).
 - [x] Self-righting: CANCELLED (servo cost: no stronger servos). Not a promise any more.
 - [ ] Ask M1/the team how H is defined with the cover on (see open point on the cover).
-- [ ] Walls in the physics model for the maze run; curves with long steps.
+- [x] Walls in the physics model for the maze run (done 2026-12-04: 4x3 maze, seed 2, 20 wall boxes, 0 wall contacts, worst position error 35 mm vs 47 mm tolerance).
+- [ ] Curves with long steps.
 - [ ] Teammates: C17 (CLAUDE.md) or C++17 (gait README)?
 - [ ] Use a different geometry later: replace `geometry.yaml` with M1's new file, `cmake --build build && ctest`: everything follows.

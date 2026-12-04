@@ -25,7 +25,7 @@ No robot exists yet. The demo shows that each of these works alone, in simulatio
 | 2 | Foot step cycle plot | `python3 python/step_cycle_plot.py --leg ML` |
 | 3 | Tripod/wave animation, 5 live parameters | `python3 python/gait_animation.py` |
 | 4 | Maze wall-following | `python3 ../laptop/behavior/maze_demo.py --seed 3` |
-| + | Physics (MuJoCo): stand, walk, turn, climb, maze with legs | `./mj.sh python/mujoco_walk.py --view --m1-model` |
+| + | Physics (MuJoCo): stand, walk, turn, climb, maze with legs | `./mj.sh python/mujoco_walk.py --view` |
 
 ## A2. The robot in 60 seconds
 - Six legs, three joints each: **coxa** (swings the leg sideways, axis up), **femur** (lifts, axis sideways), **tibia** (the lower leg, axis sideways).
@@ -86,7 +86,7 @@ Visible effect, measured on the feet: gait type 3 legs in the air (tripod) vs 1 
 ## A7. Why a "generator" and why MuJoCo
 - **No hard-coded numbers**: `geometry.yaml` -> `tools/gen_geometry.py` -> `build/generated/hx_geometry.h` -> the C code. CMake runs the generator automatically. When M1 published v1, I replaced one file and everything followed. Only 3 test constants had old numbers.
 - **Python calls the C code** through a shared library (`ctypes`), so plots and animations use the same code the robot would.
-- **MuJoCo** is a physics engine. It adds gravity, contact, friction and servo torque limits. Two models: mine (`tools/gen_mujoco.py`, simple shapes, generated from the yaml) and M1's CAD model (`--m1-model`). They give the same walking numbers, which is a cross-check.
+- **MuJoCo** is a physics engine. It adds gravity, contact, friction and servo torque limits. Two models: M1's CAD model (the default) and mine (`tools/gen_mujoco.py`, simple shapes, generated from the yaml, `--my-model`). They give the same walking numbers, which is a cross-check.
 
 ---------------------------------------------------------------------------------------------------
 
@@ -148,7 +148,7 @@ Visible effect, measured on the feet: gait type 3 legs in the air (tripod) vs 1 
 - **Self-righting**: cancelled for cost (stronger servos). My one experiment also failed.
 
 ## Limits of the simulation (say these before the professor does)
-- The physics model has no maze walls; the maze run checks dead reckoning only.
+- The maze walls are boxes in the physics model; the maze run counts wall contacts (0 expected) and also checks dead reckoning.
 - Servos are modelled as simple position servos (kp, damping, torque cap), not measured. Real servos have backlash, voltage sag and limited speed.
 - Inertia is assumed about the centre of mass; friction is the yaml's rubber value; the floor is flat and rigid.
 - The sensor data in the yaml (positions, ranges) are placeholders until M1 designs the mounts.
@@ -240,7 +240,7 @@ Hobby servos are driven by 50 Hz PWM (the PCA9685 runs at 50 Hz), so commands ca
 First the single printed test leg (M1's G1): command IK targets and compare the foot position and servo current to the model; measure the real torque and speed. Then the full robot on a stand, then walking with the tripod gait at low speed. The calibration (pulse width at zero, direction, degrees per microsecond) belongs to M2's firmware; M4 commands joint angles in the convention of the yaml.
 
 **Q27. What would you do next, and what is missing?**
-Open items: curves with long steps, walls in the physics for the maze run, a closed-loop gait that uses IMU and ToF (obstacles, slopes), measured servo data, and agreeing with the team on H, on the step-height default and on C17 versus C++17. Self-righting is cancelled.
+Open items: curves with long steps, a closed-loop gait that uses IMU and ToF (obstacles, slopes), measured servo data, and agreeing with the team on H, on the step-height default and on C17 versus C++17. Self-righting is cancelled.
 
 **Q28. How did you organize the work and use git?**
 Everything is in `genel-demo/m4-demo/` on the branch `ali/m4-demo`; `main` is untouched and changes go in through a pull request. The yaml is M1's file and is never edited. Tests run on every change (`ctest` for C, `unittest` for Python). The repo has `README.md` (how to run), `STATUS.md` (done, not done, open points) and this study file.
