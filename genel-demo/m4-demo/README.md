@@ -88,7 +88,7 @@ moving line, and the five controls:
 | # | Control | Range | Notes |
 |---|---|---|---|
 | 1 | gait type | tripod / wave | Tripod: 3 legs up at a time (groups A and B from the yaml). Wave: one leg up at a time, rear to front. |
-| 2 | step height | 5-30 mm | Default 15 mm. Above about 15 mm it breaks limits at the standing height. |
+| 2 | step height | 5-30 mm (animation sliders); config range 10-15 mm | Default 15 mm = the upper limit in `config/gait_params.yaml` (decided 2026-12-06). Above about 15 mm it breaks limits at the standing height. |
 | 3 | step length | 0-80 mm | Range from config/gait_params.yaml. About 50 mm is the largest that stays in limits. |
 | 4 | speed | 0.1-1.0 cycles/s | Range from config. Body speed = step length x speed / fraction of the cycle on the ground. |
 | 5 | body height | 30-55 mm | Height of the femur axis above ground, range from the yaml. Below 45 mm the legs run out of range. |
@@ -180,7 +180,7 @@ if (hx_leg_ik(HX_LEG_FL, foot, &q) == HX_OK &&
 ## Known limits
 - Wave gait at the defaults is slow: 0.12 body lengths/s (tripod 0.20). Raise speed or step length to go faster. This is simulated geometry only, not a measured robot speed.
 - The "body height" slider uses the yaml's femur-height range (30-55 mm). The config file's body_height range (-50 to +30 mm) belongs to the old design and was not used.
-- From the standing pose (femur axis 45 mm above ground) the foot can lift about 15-18 mm before the femur or tibia leaves its limits (5 deg margin). The config default of 30 mm step height does not fit, so the plot defaults to 15 mm.
+- From the standing pose (femur axis 45 mm above ground) the foot can lift about 15-18 mm before the femur or tibia leaves its limits (5 deg margin). The old config default of 30 mm did not fit; since 2026-12-06 the config itself says max = default = 15 mm.
 - The IK assumes the foot is in front of the hip axis. A few odd poses the CAD table allows (foot up to about 6 mm behind it) cannot be solved. They are far from walking.
 - geometry.yaml is now v1 (measured servo, from M1); some values are still estimates. The femur servo is near its torque limit beyond 25-30 mm reach.
 

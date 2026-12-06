@@ -143,7 +143,7 @@ Görünür etki, ayaklarda ölçüldü: yürüyüş türü havada 3 bacak (tripo
 ## Proje vaatlerini KARŞILAMAYANLAR (ayrıntı GEOMETRY_REVIEW.md'de)
 - **Çömelme <= 0.6 H ve 0.8 H aralığından geçme**: en alçak yürüme pozu H'nin %80'i. %60'a ulaşmak için femur ekseni 14 mm'de olmalı; yaml en az 30 mm diyor.
 - **Kapak**: H gövdenin üstüne kadar ölçülür. Son robotta kapak var, yani H büyür (kapak kalça servolarını örterse yaklaşık 95 mm). Kapak gövdeyle birlikte hareket eder, ayakta da çömelmişken de aynı yüksekliği ekler: oranlar kötüleşir (%84-87) ve 0.3 H, 23 mm'den 28.5 mm'ye çıkar.
-- **Adım yüksekliği**: duruş yüksekliğinde en çok yaklaşık 15 mm (5° pay ile); config 30 mm diyor.
+- **Adım yüksekliği**: duruş yüksekliğinde en çok yaklaşık 15 mm (5° pay ile). Config buna uyduruldu (üst sınır = varsayılan = 15 mm, 2026-12-06).
 - **Kısa bacaklar** (36 + 53.8 mm; ilk taslakta 80 + 120 mm) ve **zayıf servolar** (MG90S 0.216 N*m; belgeler MG996R 0.98 N*m varsaymıştı). Kağıt üstünde tork payı iyi, ama gerçek servolar yaklaşık yarısını verebilir.
 - **Kendini doğrultma (self-righting)**: maliyet nedeniyle iptal (daha güçlü servo). Tek deneyim de başarısız oldu.
 
@@ -197,7 +197,7 @@ hız = adım uzunluğu x frekans / duty. Stance sırasında ayak bir adım uzunl
 **S12. Ayak yolu nasıl çalışıyor ve swing neden yumuşatılmış?**
 Stance: gövde hızında geriye düz çizgi (ayak kaymamalı). Swing: ileri ve yukarı bir eğri. İleri hareketi `-0.5 cos(pi t)` ile yumuşatıyorum, böylece kalkışta ve inişte hız sıfır; kaldırma `sin^1.5`. Bu, 0.85 döngü/s'de dalga yürüyüşünün servo tork tepesini stall'un %94'ünden %71'ine indirdi. Düz sinüs kaldırma eklem sınırlarını aşıyordu (geride iken yüksek ayak); bir test yakaladı.
 
-**S13. Adım yüksekliğiniz 15 mm ama config 30 mm diyor. Neden?**
+**S13. Adım yüksekliğiniz 15 mm ama config eskiden 30 mm diyordu. Neden? (Artık config de 15 mm diyor.)**
 Nominal duruş yüksekliğinden bacaklar yaklaşık 15 mm'de eklem sınırlarına ulaşıyor (5° payla; paysız 19 mm). Bu bir tasarım bulgusu: bacak kısa ve bağlı tablo dar. Seçenekler: config varsayılanını düşürmek, gövdeyi yükseltmek (55 mm yükseklikte 26 mm) veya M1'den tabloyu genişletmesini istemek. `GEOMETRY_REVIEW.md`'de bildirdim.
 
 **S14. Kinematik animasyonunuz varken neden MuJoCo'da simüle ediyorsunuz?**

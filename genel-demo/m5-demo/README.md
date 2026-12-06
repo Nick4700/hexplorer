@@ -100,14 +100,14 @@ this). Git files that disagree with each other are used as they are and listed u
 | Message layout | `interfaces/protocol.h` (draft v0) | Python mirror checked against it with a C++ compiler |
 | Ports, camera URL, watchdog timeout | `config/network.yaml` | used as is |
 | Parameter ranges and defaults | `config/gait_params.yaml` | used as is, except the start value of step height (see open points) |
-| Battery thresholds | `config/battery.yaml` | used as is (3S thresholds) |
+| Battery thresholds | `config/battery.yaml` | used as is (2S thresholds, 8.4 / 7.2 / 6.8 V) |
 | What to show (P1–P6), dashboard content, plots, video source, recording | module documentation (PDF), M5 | not contradicted by git |
 
 ## Open points for the team (git disagrees with itself, or git is silent)
 
-- **Battery: 3S or 2S?** `config/battery.yaml` has 3S thresholds (12.6 / 10.8 / 10.2 V); `geometry.yaml` v1 says a
-  2S pack. The demo follows `config/` (the file that holds the thresholds); update it when the pack is final.
-- **Step height default 30 mm** (`config/gait_params.yaml`): with v1 legs and 40 mm steps the joints leave their
+- **Battery (decided 2026-12-06): 2S.** `config/battery.yaml` now follows `geometry.yaml` (battery_2S): cells 2, 8.4 / 7.2 / 6.8 V
+  (per cell 4.2 / 3.6 / 3.4, the same per-cell thresholds as before). Open for M1: a 6 V servo regulator has little room above the 6.8 V cut-off.
+- **Step height (decided 2026-12-06: max = default = 15 mm in `config/gait_params.yaml`; the text below is the history, the app's computed start value is now clamped by the 15 mm cap).** Old default 30 mm (`config/gait_params.yaml`): with v1 legs and 40 mm steps the joints leave their
   limits above 24 mm at the zero-pose stand (above ~15 mm at M4's 45 mm). The app therefore *starts* at a value it
   computes from `geometry.yaml` with M4's IK (both gaits, default step length, 5° margin, minus 1 mm, rounded down to
   5 mm: today 20 mm) and prints that on start; the slider range stays the config range. Suggest 20 mm to M4/M2 for

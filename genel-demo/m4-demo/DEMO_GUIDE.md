@@ -66,7 +66,7 @@ Say: the robot only knows three distances (front, left, right), like the ToF sen
 Expect: the robot reaches the goal; the tests check 125 mazes, and that it never goes through a wall.
 
 ## Questions you may get
-- **Why is the step only 15 mm and not the 30 mm in the config?** From the standing pose the legs reach their joint limits at about 15 mm. It is a design finding; the question is with M1 (see GEOMETRY_REVIEW.md).
+- **Why is the step only 15 mm (the config used to say 30 mm; now it also says max 15 mm)?** From the standing pose the legs reach their joint limits at about 15 mm. It is a design finding; the question is with M1 (see GEOMETRY_REVIEW.md).
 - **Can it crouch?** Not yet below 45 mm femur height with 40 mm steps; shorter steps are needed.
 - **Is the maze connected to the legs?** Not yet. The maze moves one cell per step. Connecting them is on the to-do list.
 - **What if the geometry changes again?** Replace `geometry.yaml`, rebuild, run the tests. Everything is generated from it.

@@ -29,9 +29,9 @@ No robot exists yet. The demo shows each promise working alone:
 
 | Demo | What it shows | Needs |
 |---|---|---|
-| 1 | Tilt and upside-down from an IMU | ESP32 + MPU6050 (or the computer-only chain) |
+| 1 | Tilt and upside-down from an IMU | Arduino Mega + MPU6050 (`mega_bench.py`), or the computer-only chain |
 | 2 | Obstacle classes from the seven ToF distances | computer only |
-| 3 | Wall distance and angle from two ToF sensors | ESP32 + 2 x VL53L0X (or `--source sim`) |
+| 3 | Wall distance and angle from two ToF sensors (older ESP32 bench; the current bench has one ToF, see below) | ESP32 + 2 x VL53L0X (or `--source sim`) |
 | 4 | ArUco marker position | computer only (a PNG) |
 | + | Everything live, inside the full app | `genel_demo.py --robot mujoco --m3` |
 
@@ -98,7 +98,9 @@ Because the distance is perpendicular, it is **smaller than a single beam readin
 
 **Accuracy.** The angle error is about `atan(reading error / baseline)`. With +-3 mm and a 10 cm baseline that is about +-1.7 degrees; with 20 cm it is about +-0.9 degrees. Wider spacing, better angle.
 
-Demo 3 uses two sensors on a desk (an ESP32, two VL53L0X) and the same `Terrain.wall` code, just with the two sensors placed at `x = +-baseline/2`. Nothing is rewritten for the demo.
+The older demo 3 used two sensors on a desk (an ESP32, two VL53L0X) and the same `Terrain.wall` code, just with the two sensors placed at `x = +-baseline/2`. Nothing is rewritten for the demo.
+
+**Current bench (Arduino Mega + ESP32-CAM + 1 ToF + 1 MPU6050).** One ToF cannot give a wall angle, so the wall demo is gone from this bench. The single sensor takes slot 1 (`front_low`, the low forward beam) of the real `geometry.yaml`; `demo/mega_bench.py` feeds it, and the MPU6050, to M3's own `PerceptionPipeline`. What M3 can say with one beam: something closer than L (0.203 m) is `go_around` with a distance. It cannot say `clear` (that needs both flat beams and the angled beam to agree), so the script prints `clear to 0.20 m`, which is a weaker claim on purpose. The Mega only reads the sensors and prints lines (an 8-bit AVR cannot run `orientation.h`, which needs the C++ standard library); tilt and upside-down are computed on the laptop by `orientation.py`, the Python twin of the same algorithm. The ESP32-CAM is a Wi-Fi snapshot camera (`/capture`, 320 x 240) read by the laptop; it is not wired to the Mega.
 
 ## A6. The goal marker (P4)
 An **ArUco marker** is a black-and-white square with an ID that is easy to find in a picture. We use the 4x4 dictionary, ID 7, 8 cm side.
@@ -151,11 +153,14 @@ If telemetry stops for 1 s, perception becomes `unknown` (a deliberate M3 decisi
 | `config/perception.yaml` | tolerance, level limit, marker ID, side, camera calibration | tuning |
 | `tools/perception/generate_test_inputs.py` | makes the synthetic marker PNGs and sample logs | demo 4 |
 | `tools/perception/orientation_cli.cpp` | feeds an IMU CSV to `orientation.h` | demo 1 without hardware |
-| `demo/esp32/imu_tilt/` | demo 1 sketch + `mpu6050_si.h` (counts to SI, bias) | hardware demo 1 |
-| `demo/esp32/two_tof_wall/` | demo 3 sketch: two VL53L0X, XSHUT address trick | hardware demo 3 |
-| `demo/two_tof_wall.py` | reads the serial lines, prints wall distance and angle | demo 3 |
+| `demo/mega/mega_sensors/` | **current bench.** Mega sketch: MPU6050 + one VL53L0X, prints SI-unit lines; `mpu6050_si.h` (counts to SI, bias) | bench demo |
+| `demo/esp32/cam_snapshot/` | **current bench.** ESP32-CAM sketch: Wi-Fi snapshot server `/capture` (QVGA) | bench demo, marker |
+| `demo/mega_bench.py` | **current bench.** reads the Mega lines (and camera pictures), runs M3, prints tilt, what is ahead and the marker | bench demo |
+| `demo/esp32/imu_tilt/` | older: ESP32 demo 1 sketch (runs `orientation.h` on the ESP32) | older demo 1 |
+| `demo/esp32/two_tof_wall/` | older: demo 3 sketch, two VL53L0X, XSHUT address trick | older demo 3 |
+| `demo/two_tof_wall.py` | older: reads the serial lines, prints wall distance and angle | older demo 3 |
 | `demo/m3_bridge.py` | M3 on M5's bridge, with the stance compensation | A8 |
-| `demo/tests/` | 77 tests (no hardware; a stand-in bridge replaces M5's) | the proof |
+| `demo/tests/` | 149 tests (no hardware; a stand-in bridge replaces M5's) | the proof |
 | `laptop/tests/perception/` | M3's own 14 tests (1 skipped) | the proof |
 | `firmware/test/estimation/orientation_test.cpp` | C++ test, prints `Orientation: PASS` | the proof |
 
@@ -173,7 +178,7 @@ If telemetry stops for 1 s, perception becomes `unknown` (a deliberate M3 decisi
 ## Results (measured here)
 | Item | Result |
 |---|---|
-| M3 tests | 14 (PR #2, parity test included) + 118 (this folder, plus the C++ test) pass: `./run_tests.sh` |
+| M3 tests | 14 (PR #2, parity test included) + 149 (this folder, plus the C++ test) pass: `./run_tests.sh` |
 | C++ orientation test | `Orientation: PASS` |
 | Replay of `telemetry.example.jsonl` | `clear`, `climb_candidate` (0.12 m, 24.9 mm), `unknown` (upside down), `crawl_candidate`, `go_around` |
 | Marker demo | ID 7 found at 0.404 m, bearing 0.07 degrees (hand check 0.40 m) |
@@ -181,7 +186,7 @@ If telemetry stops for 1 s, perception becomes `unknown` (a deliberate M3 decisi
 | In the full app (MuJoCo robot) | 25 `perception` packets per second, `ahead: clear`, left wall 0.898 m (true 0.90), right wall 0.297 m (true 0.30) |
 
 ## What does NOT meet the promises, or is not proven
-1. **No hardware was tried.** The sketches compile and the chain is checked on the computer, but nothing ran on a real ESP32, MPU6050 or VL53L0X. Accuracy numbers are from the formulas (and a 63-case check against them), not from a ruler.
+1. **No hardware was tried.** The sketches compile (the camera sketch does not even compile here: no ESP32 board package) and the chain is checked on the computer, but nothing ran on a real Mega, ESP32-CAM, MPU6050 or VL53L0X. Accuracy numbers are from the formulas (and a 63-case check against them), not from a ruler.
 2. **M1's sensor placement is a placeholder (see `FIXES.md`).** The `front_low` sensor sits 44.6 mm above the floor, but 30% of H is 35 mm. A step of exactly 30% H can pass under that beam. M3 prints a warning for this (use `--strict-front-low` to make it an error). M3 now reports such steps as `go_around` through the angled beam, but cannot call them climbable (top and face look the same to one beam): M1 must lower the sensor to 25 mm or less.
 3. **One ray, one cone.** A step is only "a candidate": width and depth are unknown. A thin obstacle between two beams may be missed.
 4. **The ledge detector is weak.** An out-of-range down ray alone does not prove a drop (a dark or shiny floor looks the same). It is a target of manual 3.2, marked as a candidate.

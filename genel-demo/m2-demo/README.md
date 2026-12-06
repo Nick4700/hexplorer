@@ -98,7 +98,7 @@ Testler:
 
 ## M1, M4, M5, M3 ekibine iletilecekler
 
-1. **Pil: 2S mi 3S mi?** `geometry.yaml` v1 (M4'un kopyasi) 2S ve MG90S, main'deki `config/battery.yaml` 3S diyor. Eşikler hucre basina
+1. **Pil: 2S (karar 2026-12-06; `config/battery.yaml` artik 2S: 8.4 / 7.2 / 6.8 V).** Eski soru: 2S mi 3S mi? `geometry.yaml` v1 (M4'un kopyasi) 2S ve MG90S, main'deki `config/battery.yaml` 3S diyor. Eşikler hucre basina
    ayni (uyari 3.6 V, kesme 3.4 V); uretec `--cells 2` ile 7.2 / 6.8 V uretiyor. **6 V'luk servo regulatoru icin 6.8 V kesme payi dar:**
    bir buck'in 6.0-6.5 V'u tutabilmesi icin ~0.5 V pay gerekir. M1 regulator ve pil secimini birlikte gozden gecirmeli.
 2. **Servo: MG90S mi MG996R mi?** `calibration.yaml` (M2) 500-2500 us ve 180 derece varsayiyor; ikisi icin de makul ama gercek uc

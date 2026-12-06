@@ -8,11 +8,11 @@ Do the setup once, before the audience arrives.
 
 ## Setup (once)
 ```
-PY=$PY ./run_tests.sh                                       # M3's own 14 tests OK, Orientation: PASS, 118 passed
+PY=$PY ./run_tests.sh                                       # M3's own 14 tests OK, Orientation: PASS, 149 passed
 mkdir -p demo/samples && $PY tools/perception/generate_test_inputs.py --out-dir demo/samples
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic tools/perception/orientation_cli.cpp -o demo/samples/orientation_cli
 ```
-If you have the boards: load `demo/esp32/imu_tilt/imu_tilt.ino` and `demo/esp32/two_tof_wall/two_tof_wall.ino` (wiring in `README.md`) and keep the Serial Plotter ready. **The hardware path was never run on a real board**; the computer-only path below is the safe default.
+If you have the boards (Arduino Mega + MPU6050 + one VL53L0X + ESP32-CAM): load `demo/mega/mega_sensors/mega_sensors.ino` on the Mega and `demo/esp32/cam_snapshot/cam_snapshot.ino` on the camera (wiring in `README.md`), then run `$PY demo/mega_bench.py --port <Mega port> --cam http://<camera ip>/capture`. **The hardware path was never run on a real board**; the computer-only path below is the safe default.
 
 ## The story in one sentence
 "M3 turns raw distance, motion and camera numbers into four facts: what is ahead, where the walls are, how the body is tilted, and where the goal marker is."
@@ -23,7 +23,7 @@ Computer only, the same C++ code that runs on the ESP32:
 demo/samples/orientation_cli laptop/tests/perception/imu.example.csv
 ```
 Say: each line is one IMU sample; the file rolls the robot slowly from upright to upside down. Point at `roll_rad` growing, then `upside_down` turning `true` around 2.2 rad (about 126 degrees).
-With the board: open the Serial Plotter (115200), keep the board still for 2 seconds, then tilt it. Lines: `roll_deg`, `pitch_deg`, `flipped` (100 = upside down). Turn it over: `flipped` rises at about 120 degrees and only falls again at about 100 degrees (hysteresis).
+With the Mega: `$PY demo/mega_bench.py --port /dev/ttyACM0` (no board: `--source sim`). Keep the board still for 2 seconds after reset, then tilt it. The line shows `roll`, `pitch` and `upright` / `UPSIDE-DOWN`. Turn it over: the flag turns on at about 120 degrees and only off again at about 100 degrees (hysteresis). The Mega only sends sensor numbers; the tilt is computed on the laptop by M3's `orientation.py`.
 Expect `Orientation: PASS` from the C++ test: `g++ -std=c++17 firmware/test/estimation/orientation_test.cpp -o demo/samples/ot && demo/samples/ot`.
 
 ## Demo 2: what is ahead, from seven distances (2 min)
@@ -37,12 +37,14 @@ Point at the second line: distance 0.12 m, height 24.9 mm. Say: "the 30-degree d
 Say: "candidate" means "looks possible"; one ray cannot see the width, so M4 or the operator decides.
 Note: this file uses M3's example geometry (H = 250 mm), not the real robot's.
 
-## Demo 3: wall distance and angle from two sensors (2 min)
-No board: `$PY demo/two_tof_wall.py --source sim --baseline 0.10`
-With the board: `$PY demo/two_tof_wall.py --port /dev/ttyUSB0 --baseline 0.10`
-Say: two sensors 10 cm apart look at one wall. Each gives a point; two points give a line: its tilt is `angle`, the straight-line distance from the middle is `dist`.
-Expect in the simulation: `dist` stays near 0.30 m and `angle` swings from 0 to about +10 degrees.
-With the board: hold a book as the wall, rotate it, compare with a protractor. Accuracy: about +-1.7 degrees at 10 cm spacing. If you cover a sensor, the line shows `---` (no result is better than a wrong one).
+## Demo 3: what is ahead, from one distance sensor (2 min)
+No board: `$PY demo/mega_bench.py --source sim`
+With the board: `$PY demo/mega_bench.py --port /dev/ttyACM0` (Mega with one VL53L0X looking forward).
+Say: the real robot has seven distance sensors; on this bench there is one, standing in for the low forward beam (slot 1). M3 reads its position from the same `geometry.yaml` as the robot.
+Expect in the simulation: while the "wall" is farther than 0.20 m the line says `clear to 0.20 m`; when it comes closer, `obstacle (go_around)` and its distance.
+With the board: hold a book in front of the sensor and move it. Check against a ruler (about +-3 mm).
+Say honestly: one beam can say "something is close". It cannot say "the way is free" (a ledge or a low step looks the same), so the script does not use M3's word `clear`. It also cannot give a wall angle: that needs two side sensors, which the full robot has and this bench does not.
+Camera (optional): add `--cam http://<camera ip>/capture` and hold up the ArUco marker (ID 7, 8 cm): the line gets `marker 7: bearing .. deg, range .. m`. Without a camera: `--image demo/samples/marker_id7.png`. The camera numbers are rough until the camera is calibrated.
 
 ## Demo 4: the goal marker (1.5 min)
 Run:

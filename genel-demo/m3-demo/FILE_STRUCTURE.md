@@ -31,11 +31,14 @@ m3-demo/
 │   ├── generate_test_inputs.py         synthetic ArUco images, JSONL, CSV
 │   └── orientation_cli.cpp             command-line front end of orientation.h
 ├── demo/                               [demo]
-│   ├── esp32/imu_tilt/                 imu_tilt.ino  mpu6050_si.h  orientation.h (copy)
-│   ├── esp32/two_tof_wall/             two_tof_wall.ino
+│   ├── mega/mega_sensors/              mega_sensors.ino  mpu6050_si.h   (CURRENT bench: Arduino Mega + MPU6050 + 1 VL53L0X)
+│   ├── esp32/cam_snapshot/             cam_snapshot.ino                 (CURRENT bench: ESP32-CAM Wi-Fi snapshot)
+│   ├── mega_bench.py                   laptop side of the current bench
+│   ├── esp32/imu_tilt/                 older ESP32 demo 1: imu_tilt.ino  mpu6050_si.h  orientation.h (copy)
+│   ├── esp32/two_tof_wall/             older ESP32 demo 3: two_tof_wall.ino
 │   ├── m3_bridge.py                    feeds M5's real telemetry to M3
-│   ├── two_tof_wall.py                 live wall distance and angle reader
-│   └── tests/                          test_m3_demo.py  test_m3_fixes.py  test_m3_bridge_standalone.py  arduino_stubs/
+│   ├── two_tof_wall.py                 older: live wall distance and angle reader
+│   └── tests/                          test_m3_demo.py  test_m3_fixes.py  test_m3_bridge_standalone.py  test_m3_mega.py  arduino_stubs/
 ├── interfaces/                         [RO] protocol.h protocol.md conventions.md geometry.yaml calibration.yaml README.md
 └── geometry/geometry.yaml              [RO] M1 v1 geometry
 ```
@@ -88,10 +91,15 @@ m3-demo/
 
 | File | What it does |
 |---|---|
-| `esp32/imu_tilt/imu_tilt.ino` | **Demo 1.** Reads an MPU6050 (4 wires, no extra library, raw I2C), measures the gyro zero in the first 2 s, runs `orientation.h`, prints `roll_deg`, `pitch_deg`, `flipped` (100 or 0) for the Serial Plotter at 115200. |
+| `mega/mega_sensors/mega_sensors.ino` | **Current bench, Arduino Mega 2560.** Reads one MPU6050 (I2C pins 20/21, address 0x68) and one VL53L0X (0x29) on the same bus, measures the gyro zero in the first 2 s, and prints `t_ms:..,tof_mm:..,ax..az (m/s^2),gx..gz (rad/s)` 20 times a second. No M3 maths on the board (AVR cannot run `orientation.h`); the laptop does it. |
+| `mega/mega_sensors/mpu6050_si.h` | Byte-identical copy of `esp32/imu_tilt/mpu6050_si.h` (a sketch folder needs its own); a test compares them and compiles the sketch with `-std=gnu++11`, the AVR C++ level. |
+| `esp32/cam_snapshot/cam_snapshot.ino` | **Current bench, ESP32-CAM (AI-Thinker).** Wi-Fi web server: `GET /capture` returns one 320 x 240 JPEG. Fill in `WIFI_SSID` / `WIFI_PASSWORD`. Not wired to the Mega (shares 5 V/GND only). **Not compiled here** (no ESP32 board package); only text checks in a test. |
+| `mega_bench.py` | **Current bench, laptop side.** Reads the Mega lines (`--port`, `--source stdin`, or `--source sim`), optionally pulls camera pictures (`--cam URL`) or one file (`--image`), and runs M3's `PerceptionPipeline` with the single ToF in slot 1 (`front_low`) of the real `geometry/geometry.yaml` + `config/perception.yaml`. Prints roll, pitch, upside-down, `obstacle (go_around)` with distance or `clear to L` (deliberately not M3's `clear`), and the marker bearing/range. A gap of more than 0.25 s or a clock reset restarts the filter. |
+| `tests/test_m3_mega.py` | 31 tests of the current bench: both sketches' text and the Mega sketch compile, the line format, tilt and flip chain, obstacle logic and median, gap reset, the stdin path, marker in a 320x240 picture (hand-checked 0.384 m), marker bearing sign, and a JPEG fetched from a local fake camera. |
+| `esp32/imu_tilt/imu_tilt.ino` | **Older ESP32 demo 1** (not the current bench). Reads an MPU6050 (4 wires, no extra library, raw I2C), measures the gyro zero in the first 2 s, runs `orientation.h`, prints `roll_deg`, `pitch_deg`, `flipped` (100 or 0) for the Serial Plotter at 115200. |
 | `esp32/imu_tilt/mpu6050_si.h` | Raw MPU6050 numbers to SI units (+-4 g = 8192 LSB/g, +-500 dps = 65.5 LSB per deg/s). Pure maths, tested on the PC. |
 | `esp32/imu_tilt/orientation.h` | Copy of M3's filter next to the sketch (Arduino sketches need it in their own folder). |
-| `esp32/two_tof_wall/two_tof_wall.ino` | **Demo 3.** Two VL53L0X on one I2C line with XSHUT pins to give them different addresses; prints the two distances (the angle is computed on the laptop because M3's maths is there). Needs Pololu's VL53L0X library. |
+| `esp32/two_tof_wall/two_tof_wall.ino` | **Older ESP32 demo 3** (not the current bench). Two VL53L0X on one I2C line with XSHUT pins to give them different addresses; prints the two distances (the angle is computed on the laptop because M3's maths is there). Needs Pololu's VL53L0X library. |
 | `two_tof_wall.py` | Reads those lines from a serial port, stdin or a built-in simulation (`--source sim`), places the two sensors as the left side pair of M3's geometry (x = +-baseline/2) and prints `dist` and `angle` live using M3's own `Terrain.wall`. |
 | `m3_bridge.py` | The M3 program on M5's bridge: reads real telemetry, runs `PerceptionPipeline` through the adapters, publishes `perception`. Differs from PR #2's loop in two ways: handles the real telemetry names, and reads the actual body height from the feet so a flat floor is not seen as a ledge at M5's default stance. Started by `genel_demo.py --m3`. |
 | `tests/test_m3_demo.py` | Demo tests (with the other two demo test files: 77 in total per the README): sketches compile with `-Werror`, raw numbers to angle chain, flip hysteresis, two-sensor wall maths (3 baselines x 3 distances x 7 angles), `two_tof_wall.py`. |
@@ -105,4 +113,4 @@ m3-demo/
 
 ## Test numbers
 
-Ahmet's own 14 tests + the C++ test, Ali's demo tests (about 77, including the 41 regression tests and the standalone bridge test; 118 in total per the README); on the real bridge and the physics robot: 25 `perception` packets per second, left wall 0.898 m (true 0.90), right wall 0.297 m (true 0.30).
+Ahmet's own 14 tests + the C++ test, Ali's demo tests (149 in total: the 41 regression tests, the standalone bridge test and the 31 Mega-bench tests); on the real bridge and the physics robot: 25 `perception` packets per second, left wall 0.898 m (true 0.90), right wall 0.297 m (true 0.30).

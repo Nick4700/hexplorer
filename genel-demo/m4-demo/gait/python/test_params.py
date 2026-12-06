@@ -99,7 +99,7 @@ class TestEachParameterHasAVisibleEffect(unittest.TestCase):
         self.assertEqual((tri["max_swing_legs"], wav["max_swing_legs"]), (3, 1))
 
     def test_2_step_height_sets_how_high_the_foot_lifts(self):
-        for h in (0.012, 0.02):
+        for h in (0.011, 0.015):    # 15 mm is the cap in config/gait_params.yaml (M4's finding)
             r = params.measure(settled(step_height=h))
             self.assertAlmostEqual(r["max_lift"], h, delta=0.7 * MM, msg="requested %.0f mm" % (h * 1000))
 

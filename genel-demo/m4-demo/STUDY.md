@@ -143,7 +143,7 @@ Visible effect, measured on the feet: gait type 3 legs in the air (tripod) vs 1 
 ## What does NOT meet the project promises (details in GEOMETRY_REVIEW.md)
 - **Crouch <= 0.6 H and the 0.8 H gap**: the lowest walking pose is 80% of H. Reaching 60% would need the femur axis at 14 mm; the yaml minimum is 30 mm.
 - **Cover**: H is measured to the top of the body. The final robot has a cover, so H grows (about 95 mm if the cover hides the hip servos). The cover moves with the body, so it adds the same height standing and crouched: the ratios get worse (84-87%), and 0.3 H grows from 23 mm to 28.5 mm.
-- **Step height**: max about 15 mm at the standing height (5° margin); the config says 30 mm.
+- **Step height**: max about 15 mm at the standing height (5° margin). The config was changed to match (max = default = 15 mm, 2026-12-06).
 - **Short legs** (36 + 53.8 mm; the first draft had 80 + 120 mm) and **weak servos** (MG90S 0.216 N*m; the documents assumed MG996R 0.98 N*m). On paper the torque margin is fine, but real servos may deliver about half.
 - **Self-righting**: cancelled for cost (stronger servos). My one experiment also failed.
 
@@ -197,7 +197,7 @@ speed = step_length x frequency / duty. During stance the foot moves back by one
 **Q12. How does the foot path work, and why is the swing eased?**
 Stance: a straight line back at body speed (the foot must not slip). Swing: a curve forward and up. I ease the forward motion with `-0.5 cos(pi t)` so the speed is zero at lift-off and touchdown, and the lift is `sin^1.5`. This lowered the wave gait's servo torque peak from 94% to 71% of stall at 0.85 cycles/s. A plain sine lift broke the joint limits (a high foot while far back); a test caught it.
 
-**Q13. Your step height is 15 mm but the config says 30 mm. Why?**
+**Q13. Your step height is 15 mm but the config used to say 30 mm. Why? (Now the config says 15 mm too.)**
 From the nominal standing height the legs reach the joint limits at about 15 mm (with the 5° margin; 19 mm with no margin). This is a design finding: the leg is short and the coupled table is tight. Options: lower the config default, raise the body (26 mm at 55 mm height), or ask M1 to extend the table. I reported it in `GEOMETRY_REVIEW.md`.
 
 **Q14. Why simulate in MuJoCo when you already have the kinematic animation?**

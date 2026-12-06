@@ -29,9 +29,9 @@ Henüz robot yok. Demo her sözün tek başına çalıştığını gösterir:
 
 | Demo | Ne gösterir | Gerekenler |
 |---|---|---|
-| 1 | IMU'dan eğim ve ters dönme | ESP32 + MPU6050 (ya da yalnızca bilgisayar zinciri) |
+| 1 | IMU'dan eğim ve ters dönme | Arduino Mega + MPU6050 (`mega_bench.py`) ya da yalnızca bilgisayar zinciri |
 | 2 | Yedi ToF mesafesinden engel sınıfları | yalnızca bilgisayar |
-| 3 | İki ToF sensöründen duvar mesafesi ve açısı | ESP32 + 2 x VL53L0X (ya da `--source sim`) |
+| 3 | İki ToF sensöründen duvar mesafesi ve açısı (eski ESP32 masası; güncel masada tek ToF var, aşağıya bak) | ESP32 + 2 x VL53L0X (ya da `--source sim`) |
 | 4 | ArUco işaretinin konumu | yalnızca bilgisayar (bir PNG) |
 | + | Hepsi canlı, tam uygulamanın içinde | `genel_demo.py --robot mujoco --m3` |
 
@@ -98,7 +98,9 @@ Mesafe dik olduğu için, duvar eğikse **tek bir ışın okumasından küçükt
 
 **Doğruluk.** Açı hatası yaklaşık `atan(okuma hatası / sensör aralığı)`. +-3 mm ve 10 cm aralıkla yaklaşık +-1.7 derece; 20 cm ile yaklaşık +-0.9 derece. Aralık ne kadar geniş, açı o kadar iyi.
 
-Demo 3 masada iki sensör (bir ESP32, iki VL53L0X) ve aynı `Terrain.wall` kodunu kullanır; yalnızca iki sensör `x = +-baseline/2`'ye konur. Demo için hiçbir şey yeniden yazılmadı.
+Eski demo 3 masada iki sensör (bir ESP32, iki VL53L0X) ve aynı `Terrain.wall` kodunu kullanırdı; yalnızca iki sensör `x = +-baseline/2`'ye konur. Demo için hiçbir şey yeniden yazılmadı.
+
+**Güncel masa (Arduino Mega + ESP32-CAM + 1 ToF + 1 MPU6050).** Tek ToF duvar açısı veremez, bu yüzden duvar demosu bu masada yok. Tek sensör, gerçek `geometry.yaml`'ın slot 1'ine (`front_low`, öne bakan alçak ışın) konur; `demo/mega_bench.py` onu ve MPU6050'yi M3'ün kendi `PerceptionPipeline`'ına verir. Tek ışınla M3 şunu söyleyebilir: L'den (0.203 m) yakın bir şey `go_around` ve mesafesi. `clear` diyemez (bunun için iki düz ışın ve açılı ışın birlikte "boş" demeli); betik bilerek daha zayıf bir cümle yazar: `clear to 0.20 m`. Mega yalnızca sensörleri okur ve satır yazar (8 bitlik AVR, C++ standart kütüphanesi isteyen `orientation.h`'yi çalıştıramaz); eğim ve ters dönme laptop'ta, aynı algoritmanın Python ikizi `orientation.py` ile hesaplanır. ESP32-CAM Wi-Fi ile resim veren bir kameradır (`/capture`, 320 x 240), laptop okur; Mega'ya kabloyla bağlı değildir.
 
 ## A6. Hedef işareti (P4)
 **ArUco işareti**, resimde kolay bulunan, ID'si olan siyah beyaz bir karedir. 4x4 sözlüğü, ID 7, kenar 8 cm kullanıyoruz.
@@ -151,11 +153,14 @@ Telemetri 1 s susarsa algılama `unknown` olur (bilinçli bir M3 kararı: veri y
 | `config/perception.yaml` | tolerans, düzlük sınırı, işaret ID'si, boyu, kamera kalibrasyonu | ayar |
 | `tools/perception/generate_test_inputs.py` | sentetik işaret PNG'leri ve örnek kayıtlar üretir | demo 4 |
 | `tools/perception/orientation_cli.cpp` | bir IMU CSV'sini `orientation.h`'ye verir | donanımsız demo 1 |
-| `demo/esp32/imu_tilt/` | demo 1 sketch'i + `mpu6050_si.h` (sayıdan SI'ya, bias) | donanım demo 1 |
-| `demo/esp32/two_tof_wall/` | demo 3 sketch'i: iki VL53L0X, XSHUT adres hilesi | donanım demo 3 |
-| `demo/two_tof_wall.py` | seri satırları okur, duvar mesafesi ve açısını yazar | demo 3 |
+| `demo/mega/mega_sensors/` | **güncel masa.** Mega sketch'i: MPU6050 + bir VL53L0X, SI birimli satır yazar; `mpu6050_si.h` (sayıdan SI'ya, bias) | masa demosu |
+| `demo/esp32/cam_snapshot/` | **güncel masa.** ESP32-CAM sketch'i: Wi-Fi ile resim sunucusu `/capture` (QVGA) | masa demosu, işaret |
+| `demo/mega_bench.py` | **güncel masa.** Mega satırlarını (ve kamera resimlerini) okur, M3'ü çalıştırır, eğimi, öndekini ve işareti yazar | masa demosu |
+| `demo/esp32/imu_tilt/` | eski: ESP32 demo 1 sketch'i (`orientation.h`'yi ESP32'de çalıştırır) | eski demo 1 |
+| `demo/esp32/two_tof_wall/` | eski: demo 3 sketch'i, iki VL53L0X, XSHUT adres hilesi | eski demo 3 |
+| `demo/two_tof_wall.py` | eski: seri satırları okur, duvar mesafesi ve açısını yazar | eski demo 3 |
 | `demo/m3_bridge.py` | M5 köprüsünde M3, duruş düzeltmesiyle | A8 |
-| `demo/tests/` | 77 test (donanımsız; M5 köprüsü yerine sahte köprü) | kanıt |
+| `demo/tests/` | 149 test (donanımsız; M5 köprüsü yerine sahte köprü) | kanıt |
 | `laptop/tests/perception/` | M3'ün kendi 14 testi (1'i atlanır) | kanıt |
 | `firmware/test/estimation/orientation_test.cpp` | C++ testi, `Orientation: PASS` yazar | kanıt |
 
@@ -173,7 +178,7 @@ Telemetri 1 s susarsa algılama `unknown` olur (bilinçli bir M3 kararı: veri y
 ## Sonuçlar (burada ölçüldü)
 | Madde | Sonuç |
 |---|---|
-| M3 testleri | 14 (PR #2, eşlik testi dahil) + 118 (bu klasör, ayrıca C++ testi) geçti: `./run_tests.sh` |
+| M3 testleri | 14 (PR #2, eşlik testi dahil) + 149 (bu klasör, ayrıca C++ testi) geçti: `./run_tests.sh` |
 | C++ yönelim testi | `Orientation: PASS` |
 | `telemetry.example.jsonl` tekrar oynatma | `clear`, `climb_candidate` (0.12 m, 24.9 mm), `unknown` (ters), `crawl_candidate`, `go_around` |
 | İşaret demosu | ID 7, 0.404 m'de, bearing 0.07 derece (el hesabı 0.40 m) |
@@ -181,7 +186,7 @@ Telemetri 1 s susarsa algılama `unknown` olur (bilinçli bir M3 kararı: veri y
 | Tam uygulamada (MuJoCo robotu) | saniyede 25 `perception` paketi, `ahead: clear`, sol duvar 0.898 m (gerçek 0.90), sağ duvar 0.297 m (gerçek 0.30) |
 
 ## Sözleri TUTMAYAN ya da kanıtlanmayan şeyler
-1. **Hiçbir donanım denenmedi.** Sketch'ler derleniyor ve zincir bilgisayarda kontrol edildi, ama gerçek ESP32, MPU6050 ya da VL53L0X'te hiçbir şey çalışmadı. Doğruluk sayıları formüllerden (ve onlara karşı 63 durumluk kontrolden) geliyor, cetvelle ölçülmedi.
+1. **Hiçbir donanım denenmedi.** Sketch'ler derleniyor (kamera sketch'i burada derlenmiyor bile: ESP32 kart paketi yok) ve zincir bilgisayarda kontrol edildi, ama gerçek Mega, ESP32-CAM, MPU6050 ya da VL53L0X'te hiçbir şey çalışmadı. Doğruluk sayıları formüllerden (ve onlara karşı 63 durumluk kontrolden) geliyor, cetvelle ölçülmedi.
 2. **M1'in sensör yerleşimi geçici (placeholder) (bkz. `FIXES.md`).** `front_low` sensörü zeminden 44.6 mm yüksekte, ama H'nin %30'u 35 mm. Tam %30 H'lik bir basamak bu ışının altından geçebilir. M3 buna uyarı verir (`--strict-front-low` hata yapar). Çözmek için M1 sensörü alçaltmalı ya da M3 alçak basamakları görmenin ikinci bir yolunu bulmalı.
 3. **Tek ışın, tek koni.** Basamak yalnızca "aday": genişlik ve derinlik bilinmiyor. İki ışın arasındaki ince bir engel kaçabilir.
 4. **Uçurum algılayıcı zayıf.** Tek başına menzil dışı bir aşağı ışın düşüşü kanıtlamaz (koyu ya da parlak zemin aynı görünür). Manual 3.2'nin hedefidir, aday olarak işaretlidir.

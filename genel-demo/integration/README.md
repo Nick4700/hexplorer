@@ -55,7 +55,7 @@ Gercek ekranda (pywebview penceresi, gamepad) denenmedi: bu oturumda ekran yoktu
 ## M4 ciktilarina gore bulgular (M5 ekibine iletilecek)
 
 1. **`m5-demo/requirements.txt`'te `numpy` yoktu.** M1'in `geometry/tools/gen_urdf.py` betigi ister, temiz kurulumda 1 test dusuyordu.
-2. **Adim yuksekligi varsayilani 30 mm** (`config/gait_params.yaml`) v1 bacaklara fazla: limit korumasi adimi kisaltir
+2. **(Cozuldu 2026-12-06: config artik ust sinir = varsayilan = 15 mm.) Adim yuksekligi varsayilani 30 mm** (`config/gait_params.yaml`) v1 bacaklara fazla: limit korumasi adimi kisaltir
    (40 mm/s komutta 23.6 mm/s). Uygulama bu yuzden 20 mm ile baslar. MuJoCo 20 mm'de komutu tam tutturur.
    M4 onerisi: config varsayilanini 20 mm yap.
 3. **Duruş yuksekligi iki tanimli:** M5 sifir pozu kullanir (femur ekseni 53.8 mm, H = 85.4 mm); M4'un demolari 45 mm'de

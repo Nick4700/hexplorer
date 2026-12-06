@@ -1,7 +1,7 @@
-# 3S LiPo thresholds on filtered INA226 voltage (manual 5.3, 5.5). They must allow for sag under servo load.
-cells: 3
-full_v: 12.6
-warning_v: 10.8                  # estimate
-cutoff_v: 10.2                   # estimate
+# 2S LiPo thresholds on filtered INA226 voltage (geometry.yaml: battery_2S; per cell 4.2 full, 3.6 warning, 3.4 cut-off). They must allow for sag under servo load.
+cells: 2
+full_v: 8.4
+warning_v: 7.2                   # estimate
+cutoff_v: 6.8                    # estimate
 hardware_alarm_v_per_cell: 3.5   # independent balance-lead buzzer
 filter_time_s: 2.0               # estimate
