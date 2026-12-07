@@ -218,22 +218,24 @@ def test_kinematic_robot_legs_move_when_walking(tmp_path):
 
 @needs_m4
 def test_limit_guard_keeps_every_pose_inside_the_joint_limits(tmp_path):
-    """M4's finding: from the standing pose the legs cannot lift much more than 20 mm. The robot does not command a
-    pose outside the limits: it lowers the step and says so (fault bit "limited"), and never reports joint_limit."""
+    """M4's finding: from the standing pose the legs only fit about 15 mm step height with 40 mm steps (config max
+    since 2026-12-06), and steps above about 50 mm do not fit. The robot does not command a pose outside the limits:
+    it makes the step smaller and says so (fault bit "limited"), and never reports joint_limit."""
     async def go():
         async with System("kinematic", tmp_path) as s:
             await s.send("mode", {"armed": True})
-            for h, expect_limited in ((0.015, False), (0.04, True)):
-                await s.send("params", {"step_height": h, "step_length": 0.04})
+            h = hp.gait_param_config()["step_height"]["max"]
+            for step, expect_limited in ((0.04, False), (0.08, True)):
+                await s.send("params", {"step_height": h, "step_length": step})
                 seen, feet_z = set(), []
                 for i in range(60):
-                    await s.send("cmd_remote", {"v_forward": 0.04, "yaw_rate": 0.6 if i > 30 else 0.0})
+                    await s.send("cmd_remote", {"v_forward": 0.1, "yaw_rate": 0.6 if i > 30 else 0.0})
                     await asyncio.sleep(0.04)
                     t = s.last("telemetry")
                     seen.update(t["fault_names"])
                     feet_z += t["foot_pos"][2::3]
-                assert "joint_limit" not in seen and "ik_unreachable" not in seen, (h, seen)
-                assert ("limited" in seen) == expect_limited, (h, seen)
+                assert "joint_limit" not in seen and "ik_unreachable" not in seen, (step, seen)
+                assert ("limited" in seen) == expect_limited, (step, seen)
                 lift = max(feet_z) - min(feet_z)
                 assert lift < h + 1e-3, (h, lift)
     run(go())
