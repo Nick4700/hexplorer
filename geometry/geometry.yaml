@@ -1,0 +1,542 @@
+# =====================================================================================
+# Hexplorer geometry.yaml  -  v1 (2026-12-01)  -  published by M1 (mechanical & power)
+# SINGLE SOURCE of robot geometry for M2, M3, M4 and M5. Generated from the M1 CAD; do not hand-edit -
+# ask M1 for changes. Units: m, rad, kg, N*m, s. Every value has a status (design / cad / estimate /
+# to_be_measured / placeholder). Frames and sign conventions: info/02_FRAMES_AND_CONVENTIONS.md.
+# Generated from this file: models/*.xml (MuJoCo), models/hexplorer.urdf, cpp/hexplorer_geometry.h,
+# data/ik_test_vectors.csv  (tools/*.py; check with python/validate.py)
+# =====================================================================================
+robot: Hexplorer
+geometry_version: v1
+date: '2026-12-01'
+source: M1 CAD (CadQuery, design v1d, measured MG90S)
+units:
+  length: m
+  angle: rad
+  mass: kg
+  torque: N*m
+  time: s
+status_legend:
+  design: fixed by the design; will not change unless the design changes
+  cad: taken from the CAD model; should match the hardware, verify by measurement
+  estimate: engineering estimate; refine when measured
+  to_be_measured: unknown until measured on hardware (see info/09_TO_BE_MEASURED.md)
+  placeholder: intended value for a part that is not designed yet (e.g. sensor mounts); code must read it from here
+frames:
+  body: origin = centre of the top face of the top body plate; x forward, y left, z up
+  leg: origin on the coxa (hip) axis at body z=0; x outward along the leg's neutral direction (body frame rotated by yaw);
+    z up; y = z cross x. Same for left and right legs.
+legs:
+  FL:
+    hip_xy: [0.07, 0.046]
+    yaw: 0.785398
+    yaw_deg: 45
+    side: left
+    foot_lateral_offset: -0.0145
+  ML:
+    hip_xy: [0.0, 0.064]
+    yaw: 1.570796
+    yaw_deg: 90
+    side: left
+    foot_lateral_offset: -0.0145
+  RL:
+    hip_xy: [-0.07, 0.046]
+    yaw: 2.356194
+    yaw_deg: 135
+    side: left
+    foot_lateral_offset: -0.0145
+  FR:
+    hip_xy: [0.07, -0.046]
+    yaw: -0.785398
+    yaw_deg: -45
+    side: right
+    foot_lateral_offset: 0.0145
+  MR:
+    hip_xy: [0.0, -0.064]
+    yaw: -1.570796
+    yaw_deg: -90
+    side: right
+    foot_lateral_offset: 0.0145
+  RR:
+    hip_xy: [-0.07, -0.046]
+    yaw: -2.356194
+    yaw_deg: -135
+    side: right
+    foot_lateral_offset: 0.0145
+leg_order: [FL, ML, RL, FR, MR, RR]
+tripod_groups:
+  A: [FL, MR, RL]
+  B: [FR, ML, RR]
+leg_chain:
+  coxa_axis: +z of leg frame (q_coxa + = counter-clockwise seen from above)
+  femur_axis: -y of leg frame (q_femur + = knee up)
+  tibia_axis: -y of leg frame (q_tibia + = foot swings outward)
+  zero_pose: leg straight out, femur horizontal, tibia pointing straight down
+  femur_axis_offset_x:
+    value: 0.02
+    status: design
+    note: hip axis -> femur axis, horizontal, along the leg
+  femur_axis_offset_z:
+    value: -0.0316
+    status: cad
+    note: femur axis height relative to body z=0 (below the top-plate top)
+  femur_length:
+    value: 0.036
+    status: design
+    note: femur axis -> knee axis
+  tibia_length:
+    value: 0.0538
+    status: cad
+    note: knee axis -> foot tip, at zero pose straight down
+  foot_lateral_offset_abs:
+    value: 0.0145
+    status: cad
+    note: sideways distance between the hip axis and the plane the femur/tibia/foot move in; sign per leg in legs[*].foot_lateral_offset
+  foot_radius:
+    value: 0.0055
+    status: design
+    note: foot is a PLA ball (rubber cap recommended); contact sphere
+  coxa_joint_height:
+    value: 0.0
+    status: design
+    note: the coxa joint position along its (vertical) axis is arbitrary; placed at body z=0
+joint_limits:
+  coxa:
+    min: -0.610865
+    max: 0.610865
+    deg: [-35, 35]
+    status: cad
+    note: checked for collisions with the body and neighbouring legs at +-35 deg; larger swings not verified
+  femur:
+    min: -0.785398
+    max: 1.047198
+    deg: [-45, 60]
+    status: cad
+  tibia:
+    min: -1.047198
+    max: 0.872665
+    deg: [-60, 50]
+    status: cad
+    note: envelope only; the allowed tibia range depends on the femur angle, see coupled table
+  coupled_femur_tibia:
+    status: cad
+    note: collision-free tibia interval at each femur angle, checked with the leg mounted on the body at coxa -35/0/+35 deg,
+      5 deg grid. Between rows use the intersection of the two neighbouring rows. Keep ~5 deg margin.
+    table:
+    - q_femur: -0.785398
+      q_tibia_min: -0.785398
+      q_tibia_max: 0.872665
+      deg: [-45, -45, 50]
+    - q_femur: -0.523599
+      q_tibia_min: -0.959931
+      q_tibia_max: 0.872665
+      deg: [-30, -55, 50]
+    - q_femur: -0.261799
+      q_tibia_min: -1.047198
+      q_tibia_max: 0.872665
+      deg: [-15, -60, 50]
+    - q_femur: 0.0
+      q_tibia_min: -0.959931
+      q_tibia_max: 0.785398
+      deg: [0, -55, 45]
+    - q_femur: 0.261799
+      q_tibia_min: -0.959931
+      q_tibia_max: 0.698132
+      deg: [15, -55, 40]
+    - q_femur: 0.523599
+      q_tibia_min: -0.959931
+      q_tibia_max: 0.698132
+      deg: [30, -55, 40]
+    - q_femur: 0.785398
+      q_tibia_min: -0.959931
+      q_tibia_max: 0.0
+      deg: [45, -55, 0]
+    - q_femur: 1.047198
+      q_tibia_min: -1.047198
+      q_tibia_max: -0.261799
+      deg: [60, -60, -15]
+operating_envelope:
+  nominal_femur_axis_height:
+    value: 0.045
+    status: estimate
+    note: femur axis height above ground for normal walking
+  femur_axis_height_range:
+    value: [0.03, 0.055]
+    status: estimate
+    note: crouch .. tall
+  nominal_stance_reach:
+    value: 0.0225
+    status: estimate
+    note: horizontal distance foot <-> femur axis in stance
+  max_stance_reach_for_torque:
+    value: 0.03
+    status: estimate
+    note: beyond ~25-30 mm the femur servo approaches its torque limit at ~0.8 kg
+  step_height_capability:
+    value: [0.02, 0.03]
+    status: estimate
+    note: obstacle / stair step the leg can lift over
+  body_underside_below_origin:
+    value: 0.0477
+    status: cad
+    note: lowest point of the body (bottom plate underside) below body z=0
+  forbidden: 'tibia folded fully under the body (foot under the bottom plate): excluded by the coupled table'
+servo:
+  model: Tower Pro MG90S (metal gear micro servo), 18 pcs
+  supply_voltage:
+    value: 6.0
+    status: estimate
+    note: per-side regulator output, ~6 V
+  stall_torque:
+    value: 0.216
+    status: estimate
+    note: 2.2 kgf*cm at 6 V (datasheet); 1.8 kgf*cm = 0.177 N*m at 4.8 V; real units often lower -> to be measured on the
+      single-leg test stand
+  no_load_speed:
+    value: 13.09
+    status: estimate
+    note: 0.08 s/60 deg at 6 V (datasheet), 0.1 s/60 deg at 4.8 V
+  travel:
+    value: 3.141593
+    status: estimate
+    note: about 180 deg total (datasheet)
+  pulse_width_range_us:
+    value: [500, 2500]
+    status: to_be_measured
+    note: typical; measure the real end points per servo
+  calibration:
+    status: to_be_measured
+    note: 'per servo: pulse width at joint zero, direction sign, and degrees per microsecond. Owned by M2 firmware; M4 commands
+      joint angles in this convention.'
+  driver: 2x PCA9685 (one per side), 50 Hz
+servo_model_sim:
+  kp: 2.0
+  damping: 0.0165
+  armature: 0.0002
+  status: estimate
+  note: 'MuJoCo position actuator: torque saturates at stall_torque; damping = stall_torque / no_load_speed caps the speed'
+contact:
+  friction: [0.8, 0.02, 0.001]
+  status: to_be_measured
+  note: 0.8 assumes rubber foot caps; bare PLA on a smooth floor ~0.3-0.5
+body:
+  top_plate:
+    thickness: 0.0025
+    top_z: 0.0
+    extent_x: [-0.101658, 0.101658]
+    extent_y: [-0.0895, 0.0895]
+  bottom_plate:
+    thickness: 0.0025
+    top_z: -0.0452
+    underside_z: -0.0477
+  hip_servo_top_z: 0.0185
+  length_x: 0.203316
+  width_y: 0.179
+  standing_footprint:
+    note: feet positions in the nominal stance (reach 22.5 mm from the femur axis)
+    span_y_middle_feet: 0.213
+    span_x_front_rear_feet: 0.2001
+    max_foot_radius_from_centre: 0.1284
+  status: cad
+links:
+  coxa_L:
+    mass: 0.02342
+    com: [0.013171, -0.005131, -0.029116]
+    inertia_full:
+      ixx: 2.3614353514018316e-06
+      iyy: 3.6503020053052508e-06
+      izz: 4.130945740327439e-06
+      ixy: 4.067705603389675e-08
+      ixz: 2.470522321389859e-07
+      iyz: 6.770817807523009e-08
+    parts_g:
+      coxa: 10.0
+      femur_servo: 13.4
+    frame: coxa joint frame of a left leg (axes = leg frame at zero pose)
+  coxa_R:
+    mass: 0.02342
+    com: [0.013171, 0.005131, -0.029116]
+    inertia_full:
+      ixx: 2.3614353514018316e-06
+      iyy: 3.6503020053052508e-06
+      izz: 4.130945740327439e-06
+      ixy: -4.067705603389675e-08
+      ixz: 2.470522321389859e-07
+      iyz: -6.770817807523009e-08
+    parts_g:
+      coxa: 10.0
+      femur_servo: 13.4
+    frame: coxa joint frame of a right leg (axes = leg frame at zero pose)
+  femur_L:
+    mass: 0.00446
+    com: [0.018167, 0.020084, -0.0]
+    inertia_full:
+      ixx: 7.410714533883298e-08
+      iyy: 2.38022209666427e-06
+      izz: 2.3359337352870557e-06
+      ixy: 2.4505532802471253e-09
+      ixz: -1.812836134974154e-15
+      iyz: -1.0046014204965265e-15
+    parts_g:
+      femur: 4.5
+    frame: femur joint frame of a left leg (axes = leg frame at zero pose)
+  femur_R:
+    mass: 0.00446
+    com: [0.018167, -0.020084, -0.0]
+    inertia_full:
+      ixx: 7.410714533883298e-08
+      iyy: 2.38022209666427e-06
+      izz: 2.3359337352870557e-06
+      ixy: -2.4505532802471253e-09
+      ixz: -1.812836134974154e-15
+      iyz: 1.0046014204965265e-15
+    parts_g:
+      femur: 4.5
+    frame: femur joint frame of a right leg (axes = leg frame at zero pose)
+  tibia_L:
+    mass: 0.02099
+    com: [-0.0, -0.006318, 0.001005]
+    inertia_full:
+      ixx: 6.186386200108537e-06
+      iyy: 5.183903518653885e-06
+      izz: 1.7086359973991106e-06
+      ixy: -4.657010707102954e-14
+      ixz: 1.2148767129378775e-13
+      iyz: -6.893364717850014e-07
+    parts_g:
+      tibia: 6.9
+      tibia_servo: 13.4
+      foot: 0.7
+    frame: tibia joint frame of a left leg (axes = leg frame at zero pose)
+  tibia_R:
+    mass: 0.02099
+    com: [-0.0, 0.006318, 0.001005]
+    inertia_full:
+      ixx: 6.186386200108537e-06
+      iyy: 5.183903518653885e-06
+      izz: 1.7086359973991106e-06
+      ixy: 4.657010707102954e-14
+      ixz: 1.2148767129378775e-13
+      iyz: 6.893364717850014e-07
+    parts_g:
+      tibia: 6.9
+      tibia_servo: 13.4
+      foot: 0.7
+    frame: tibia joint frame of a right leg (axes = leg frame at zero pose)
+  torso:
+    mass: 0.51869
+    com: [0.00053, 0.0, -0.01366]
+    inertia_full:
+      ixx: 0.0007436436862923422
+      iyy: 0.0011847374777590619
+      izz: 0.0015220081895292203
+      ixy: 5.8256086903944234e-24
+      ixz: -8.03460996995989e-06
+      iyz: 1.3344887998777296e-21
+    parts_g:
+      top_plate: 57.3
+      bottom_plate: 40.8
+      hip_mount x6: 52.2
+      hip_servo x6: 80.4
+      battery_2S: 125.0
+      pdb: 15.0
+      reg_F: 18.0
+      reg_R: 18.0
+      pca_L: 10.0
+      pca_R: 10.0
+      esp32: 10.0
+      esp32cam: 12.0
+      misc (wiring, screws, sensors) est.: 70.0
+    frame: body frame
+mass_total: 0.812
+mass_assumptions:
+  printed_parts: PLA 1.24 g/cm3, 3 perimeters (1.8 mm at 0.6 mm nozzle) + 20% infill; inertia assumes uniform density inside
+    each part
+  servo: MG90S 13.4 g each incl. cable, modelled as a uniform box
+  electronics: placeholder boxes with catalogue/estimated masses (battery 2S ~2200 mAh 125 g, 2 regulators, PDB, 2x PCA9685,
+    ESP32, ESP32-CAM)
+  misc: 70 g wiring, screws, connectors, 7 ToF, IMU, INA226 spread over the body bay
+  not_included: servo horns and horn screws (~1-2 g per joint)
+mass_status: estimate
+sensors:
+  status: placeholder
+  note: 'Sensor and camera mounts are not designed yet. Poses below are M1''s intended layout (front: high / low / angled-down;
+    sides: a front/rear pair per side on brackets 40 mm above the top plate so the cones pass over the legs; checked clear
+    of the legs in stance, walking swing, crouch, tall and high-step poses by python/validate.py). Code must read them from
+    this file; the values will change when the mounts exist (see info/09_TO_BE_MEASURED.md).'
+  imu:
+    model: MPU6050
+    i2c_addr: 0x68
+    pos: [0.0, 0.0, -0.01]
+    rpy: [0.0, 0.0, 0.0]
+    status: placeholder
+    note: axes assumed aligned with the body frame; stiff mount near the body centre
+  tof:
+    model: VL53L0X
+    fov_full_deg: 25.0
+    range_m: [0.03, 1.2]
+    status: placeholder
+    range_note: 1.2 m is the default-mode indoor range (datasheet); up to ~2 m in long-range mode
+    side_pair_baseline_m: 0.1
+    units:
+    - slot: 0
+      name: front_high
+      i2c_addr: 0x30
+      pos: [0.095, 0.02, 0.03]
+      dir: [1.0, 0.0, 0.0]
+    - slot: 1
+      name: front_low
+      i2c_addr: 0x31
+      pos: [0.062, 0.0, -0.032]
+      dir: [1.0, 0.0, 0.0]
+    - slot: 2
+      name: front_angled
+      i2c_addr: 0x32
+      pos: [0.095, -0.02, 0.02]
+      dir: [0.866025, 0.0, -0.5]
+    - slot: 3
+      name: left_front
+      i2c_addr: 0x33
+      pos: [0.05, 0.06, 0.04]
+      dir: [0.0, 1.0, 0.0]
+    - slot: 4
+      name: left_rear
+      i2c_addr: 0x34
+      pos: [-0.05, 0.06, 0.04]
+      dir: [0.0, 1.0, 0.0]
+    - slot: 5
+      name: right_front
+      i2c_addr: 0x35
+      pos: [0.05, -0.06, 0.04]
+      dir: [0.0, -1.0, 0.0]
+    - slot: 6
+      name: right_rear
+      i2c_addr: 0x36
+      pos: [-0.05, -0.06, 0.04]
+      dir: [0.0, -1.0, 0.0]
+  camera:
+    model: ESP32-CAM (OV2640)
+    pos: [0.084, 0.0, 0.0135]
+    dir: [1.0, 0.0, 0.0]
+    up: [0.0, 0.0, 1.0]
+    fovy_deg: 50.0
+    min_resolution: [320, 240]
+    status: placeholder
+    note: fovy is an estimate for the stock lens; M3 calibrates the real camera
+materials:
+  pla: [0.93, 0.93, 0.95, 1]
+  pla_leg: [0.2, 0.45, 0.8, 1]
+  pla_dark: [0.25, 0.25, 0.28, 1]
+  servo: [0.15, 0.15, 0.17, 1]
+  foot: [0.1, 0.1, 0.1, 1]
+  battery: [0.85, 0.65, 0.1, 1]
+  pcb_red: [0.75, 0.2, 0.15, 1]
+  pcb_blue: [0.15, 0.35, 0.75, 1]
+  pcb_green: [0.1, 0.55, 0.35, 1]
+  pcb_black: [0.12, 0.12, 0.12, 1]
+  pcb_purple: [0.45, 0.25, 0.6, 1]
+visual:
+  torso:
+  - mesh: meshes/top_plate.stl
+    material: pla
+  - mesh: meshes/bottom_plate.stl
+    material: pla
+  - mesh: meshes/hip_mounts.stl
+    material: pla_dark
+  - mesh: meshes/hip_servos.stl
+    material: servo
+  coxa_L:
+  - mesh: meshes/coxa_L.stl
+    material: pla_leg
+  - mesh: meshes/femur_servo_L.stl
+    material: servo
+  femur_L:
+  - mesh: meshes/femur_L.stl
+    material: pla_leg
+  tibia_L:
+  - mesh: meshes/tibia_L.stl
+    material: pla_leg
+  - mesh: meshes/tibia_servo_L.stl
+    material: servo
+  - mesh: meshes/foot_L.stl
+    material: foot
+  coxa_R:
+  - mesh: meshes/coxa_R.stl
+    material: pla_leg
+  - mesh: meshes/femur_servo_R.stl
+    material: servo
+  femur_R:
+  - mesh: meshes/femur_R.stl
+    material: pla_leg
+  tibia_R:
+  - mesh: meshes/tibia_R.stl
+    material: pla_leg
+  - mesh: meshes/tibia_servo_R.stl
+    material: servo
+  - mesh: meshes/foot_R.stl
+    material: foot
+electronics:
+- name: battery_2S
+  size: [0.105, 0.035, 0.02]
+  center: [0.0, 0.0, -0.0352]
+  mass: 0.125
+  material: battery
+  status: placeholder
+- name: pdb
+  size: [0.036, 0.05, 0.01]
+  center: [0.0, 0.0, -0.0075]
+  mass: 0.015
+  material: pcb_red
+  status: placeholder
+- name: reg_F
+  size: [0.022, 0.045, 0.012]
+  center: [0.035, 0.0, -0.0085]
+  mass: 0.018
+  material: pcb_blue
+  status: placeholder
+- name: reg_R
+  size: [0.022, 0.045, 0.012]
+  center: [-0.035, 0.0, -0.0085]
+  mass: 0.018
+  material: pcb_blue
+  status: placeholder
+- name: pca_L
+  size: [0.062, 0.025, 0.01]
+  center: [0.002, 0.0135, 0.01]
+  mass: 0.01
+  material: pcb_green
+  status: placeholder
+- name: pca_R
+  size: [0.062, 0.025, 0.01]
+  center: [0.002, -0.0135, 0.01]
+  mass: 0.01
+  material: pcb_green
+  status: placeholder
+- name: esp32
+  size: [0.053, 0.028, 0.013]
+  center: [-0.0575, 0.0, 0.0115]
+  mass: 0.01
+  material: pcb_black
+  status: placeholder
+- name: esp32cam
+  size: [0.038, 0.027, 0.017]
+  center: [0.065, 0.0, 0.0135]
+  mass: 0.012
+  material: pcb_purple
+  status: placeholder
+collision:
+  torso:
+    type: mesh
+    mesh: meshes/torso_collision_hull.stl
+    note: convex hull of both body plates
+  foot:
+    type: sphere
+    radius: 0.0055
+    center_in_tibia_frame: [0.0, foot_lateral_offset, -0.0483]
+  shin:
+    type: capsule
+    radius: 0.0035
+    from_in_tibia_frame: [0.0, foot_lateral_offset, -0.012]
+    to_in_tibia_frame: [0.0, foot_lateral_offset, -0.0443]
+  self_collision: false
+  note: Robot geoms collide with the world only; self-collision is covered by joint_limits.coupled_femur_tibia.
