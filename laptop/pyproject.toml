@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Hexplorer laptop side: bridge, perception, behavior"
 requires-python = ">=3.11"
 dependencies = [
-    "websockets>=12",
+    "websockets>=13",
     "numpy>=1.26",
     "opencv-contrib-python>=4.9",
     "pyyaml>=6",
