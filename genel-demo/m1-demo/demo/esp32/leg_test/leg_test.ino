@@ -8,7 +8,7 @@
 //     kanal 0 = tibia, kanal 1 = femur, kanal 2 = coxa
 //
 // Guvenlik:
-//   * Hareket kucuk: merkez 1500 us, en fazla +-120 us (yaklasik +-11 derece), hiz yaklasik 9 derece/sn.
+//   * Hareket kucuk: merkez 1500 us, en fazla +-15 derece (yaklasik +-170 us), hiz yaklasik 13 derece/sn.
 //   * Merkez 1500 us gercek "sifir poz" olmayabilir (kalibrasyon yok). Bacak havada/serbest olsun.
 //   * Servo gucunu geri sayim sirasinda ac: o sirada PCA9685 hic darbe uretmez, servo ani sicramaz.
 //
@@ -24,10 +24,10 @@ static const uint8_t kChTibia = 0, kChFemur = 1, kChCoxa = 2;
 
 static const float kCenterUs   = 1500.0f;
 static const float kUsPerDeg   = 636.6f * 3.14159265f / 180.0f;   // 636.6 us/rad -> ~11.1 us/derece
-static const float kAmpCoxaDeg = 10.0f;
-static const float kAmpFemurDeg = 8.0f;              // femur bacagin agirligini tasir, daha kucuk
-static const float kAmpTibiaDeg = 10.0f;
-static const int   kStepUs = 2;                      // her 20 ms'de 2 us -> 100 us/sn
+static const float kAmpCoxaDeg = 15.0f;
+static const float kAmpFemurDeg = 12.0f;             // femur bacagin agirligini tasir, daha kucuk
+static const float kAmpTibiaDeg = 15.0f;
+static const int   kStepUs = 3;                      // her 20 ms'de 3 us -> 150 us/sn
 static const int   kStepMs = 20;
 
 static uint8_t addr = 0;
