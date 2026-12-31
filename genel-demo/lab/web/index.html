@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexplorer Lab</title>
+<style>
+  :root { --ink:#111; --mute:#666; --line:#ddd; --bg:#fff; --soft:#f6f6f6; --accent:#0b5cff; --ok:#1a7f37; --bad:#cf222e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:14px; padding:10px 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; z-index:5; }
+  header h1 { font-size:17px; margin:0 8px 0 0; letter-spacing:.2px; }
+  header .sub { color:var(--mute); }
+  select, input[type=number] { font:inherit; padding:5px 8px; border:1px solid #bbb; border-radius:6px; background:#fff; }
+  button { font:inherit; padding:6px 14px; border:1px solid #111; background:#111; color:#fff; border-radius:6px; cursor:pointer; }
+  button.ghost { background:#fff; color:#111; border-color:#bbb; }
+  button:disabled { opacity:.5; cursor:wait; }
+  label.chk { display:flex; align-items:center; gap:6px; color:var(--mute); }
+  .spacer { flex:1; }
+  #wrap { display:grid; grid-template-columns: 300px 1fr; min-height:calc(100vh - 53px); }
+  aside { border-right:1px solid var(--line); padding:14px 18px 40px; overflow-y:auto; }
+  .tabs { display:flex; gap:0; margin:-4px 0 14px; border-bottom:1px solid var(--line); }
+  .tabs button { flex:1; background:#fff; color:var(--mute); border:0; border-bottom:2px solid transparent; border-radius:0; padding:8px 0; }
+  .tabs button.on { color:var(--ink); border-bottom-color:var(--ink); font-weight:600; }
+  .tag { font-size:10px; letter-spacing:.4px; text-transform:uppercase; border:1px solid #bbb; border-radius:3px; padding:0 4px; color:var(--mute); margin-left:4px; }
+  .tag.placeholder, .tag.estimate, .tag.to_be_measured { border-color:#e0a000; color:#9a6b00; }
+  .ctl.changed .val { color:var(--accent); font-weight:600; }
+  .ctl .was { font-size:11px; color:var(--mute); }
+  aside h3 { font-size:11px; letter-spacing:1.2px; text-transform:uppercase; color:var(--mute); margin:20px 0 6px; font-weight:600; }
+  aside h3:first-child { margin-top:0; }
+  .ctl { margin:9px 0; }
+  .ctl .row { display:flex; justify-content:space-between; }
+  .ctl .val { font-variant-numeric:tabular-nums; }
+  .ctl .unit { color:var(--mute); }
+  input[type=range] { width:100%; accent-color:#111; margin:2px 0 0; }
+  main { padding:16px 20px 40px; min-width:0; }
+  #top { display:grid; grid-template-columns: minmax(0,1fr) 300px; gap:18px; }
+  #stage { position:relative; border:1px solid var(--line); border-radius:8px; background:#fafafa; }
+  #view, #view2d { width:100%; height:420px; display:block; cursor:grab; }
+  #loadmsg { position:absolute; left:0; right:0; top:46%; text-align:center; color:var(--mute); display:none; }
+  #stage .hint { position:absolute; left:10px; bottom:8px; color:var(--mute); font-size:12px; }
+  #busy { position:absolute; right:12px; top:10px; color:var(--mute); display:none; }
+  #bar { display:flex; align-items:center; gap:10px; margin:8px 0 18px; }
+  #bar input[type=range] { flex:1; }
+  #bar .time { width:92px; text-align:right; font-variant-numeric:tabular-nums; color:var(--mute); }
+  .card { border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  #verdict { font-size:26px; font-weight:700; letter-spacing:.5px; }
+  #verdict.pass { color:var(--ok); } #verdict.fail { color:var(--bad); }
+  #why { margin:4px 0 10px; }
+  table.m { width:100%; border-collapse:collapse; margin-top:6px; }
+  table.m td { padding:4px 0; border-top:1px solid var(--line); }
+  table.m td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .small { color:var(--mute); font-size:12px; }
+  #plots { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-top:6px; }
+  .plot { border:1px solid var(--line); border-radius:8px; padding:6px 8px 4px; }
+  .plot .t { display:flex; justify-content:space-between; font-size:12px; color:var(--mute); }
+  .plot .t b { color:var(--ink); font-weight:600; }
+  .plot canvas { width:100%; height:130px; display:block; }
+  .plot select { font-size:11px; padding:1px 4px; }
+  #wait { position:fixed; inset:0; background:rgba(255,255,255,.82); z-index:50; display:none; align-items:center; justify-content:center; flex-direction:column; }
+  #wait .box { position:relative; width:150px; height:150px; }
+  #wait svg { position:absolute; inset:25px; width:100px; height:100px; }
+  #wait .ring i { position:absolute; inset:0; animation:orbit 2.4s cubic-bezier(.3,.5,.7,.5) infinite; opacity:0; }
+  #wait .ring i::before { content:""; position:absolute; left:50%; top:0; width:9px; height:9px; margin-left:-4.5px; border-radius:50%; background:#111; }
+  #wait .ring i:nth-child(2) { animation-delay:.15s } #wait .ring i:nth-child(3) { animation-delay:.3s } #wait .ring i:nth-child(4) { animation-delay:.45s } #wait .ring i:nth-child(5) { animation-delay:.6s }
+  @keyframes orbit { 0% { transform:rotate(0); opacity:1 } 70% { transform:rotate(300deg); opacity:1 } 100% { transform:rotate(360deg); opacity:0 } }
+  #wait .leg { fill:none; stroke:#111; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; animation:swing .5s ease-in-out infinite alternate; }
+  #wait .leg.b { animation-direction:alternate-reverse; }
+  @keyframes swing { from { transform:rotate(-16deg) } to { transform:rotate(16deg) } }
+  #wait .body { animation:bob .25s ease-in-out infinite alternate; transform-origin:60px 60px; }
+  @keyframes bob { from { transform:translateY(-1px) } to { transform:translateY(1px) } }
+  #waitMsg { margin-top:6px; color:var(--mute); }
+  h2 { font-size:12px; letter-spacing:1.2px; text-transform:uppercase; color:var(--mute); margin:22px 0 8px; font-weight:600; }
+  .tool { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .tool input[type=number] { width:84px; }
+  #sweepOut { margin-top:10px; }
+  .cells { display:flex; gap:3px; flex-wrap:wrap; }
+  .cell { min-width:62px; padding:5px 6px; text-align:center; border-radius:5px; font-size:12px; color:#fff; }
+  .cell.p { background:var(--ok); } .cell.f { background:var(--bad); }
+  .cell small { display:block; opacity:.85; }
+  .warn { background:#fff8e1; border:1px solid #e0a000; color:#6b4a00; border-radius:6px; padding:6px 8px; font-size:12px; margin:0 0 10px; display:none; }
+  .claim { display:flex; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:12px; }
+  .claim b { width:14px; flex:none; } .claim.ok b { color:var(--ok); } .claim.no b { color:var(--bad); }
+  .claim .k { color:var(--mute); }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--mute); margin-top:2px; }
+  .legend i { display:inline-block; width:10px; height:3px; margin-right:4px; vertical-align:middle; }
+  @media (max-width: 1100px) { #wrap { grid-template-columns:1fr; } aside { border-right:0; border-bottom:1px solid var(--line); }
+    #top { grid-template-columns:1fr; } #plots { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hexplorer Lab</h1>
+  <label>Design <select id="designSel"></select></label>
+  <button class="ghost" id="saveDesign" title="Keep the current Robot design numbers under a name">Save design…</button>
+  <span class="sub" id="robotInfo"></span>
+  <span class="spacer"></span>
+  <label>Start from <select id="preset"></select></label>
+  <label class="chk"><input type="checkbox" id="auto" checked> run when I change something</label>
+  <button class="ghost" id="yamlBtn" title="Download these settings as a scenario file for the terminal tool">Save as YAML</button>
+  <button id="runBtn">Run</button>
+</header>
+
+<div id="wait"><div class="box"><div class="ring"><i></i><i></i><i></i><i></i><i></i></div>
+  <svg viewBox="0 0 120 120"><path class="leg a" style="transform-origin:53px 46px" d="M53 46 L35 26 L23 46"/><path class="leg b" style="transform-origin:67px 46px" d="M67 46 L85 26 L97 46"/><path class="leg b" style="transform-origin:53px 56px" d="M53 56 L35 44 L23 64"/><path class="leg a" style="transform-origin:67px 56px" d="M67 56 L85 44 L97 64"/><path class="leg a" style="transform-origin:53px 66px" d="M53 66 L35 62 L23 82"/><path class="leg b" style="transform-origin:67px 66px" d="M67 66 L85 62 L97 82"/><path class="leg b" style="transform-origin:53px 76px" d="M53 76 L35 80 L23 100"/><path class="leg a" style="transform-origin:67px 76px" d="M67 76 L85 80 L97 100"/><g class="body"><ellipse cx="60" cy="64" rx="9" ry="16" fill="none" stroke="#111" stroke-width="2.4"/><circle cx="60" cy="42" r="6" fill="none" stroke="#111" stroke-width="2.4"/></g></svg></div>
+  <div id="waitMsg">working…</div></div>
+
+<div id="wrap">
+<aside>
+  <div class="tabs"><button id="tabS" class="on">Scenario</button><button id="tabD">Robot design</button></div>
+  <div id="controls"></div>
+  <div id="design" style="display:none"></div>
+</aside>
+
+<main>
+  <div id="top">
+    <div>
+      <div id="stage">
+        <canvas id="view"></canvas><canvas id="view2d" style="display:none"></canvas><div id="loadmsg">loading the robot parts…</div>
+        <div id="busy">running…</div>
+        <div class="hint">drag to turn · wheel to zoom · the robot is drawn from the same STL parts as the MuJoCo model</div>
+      </div>
+      <div id="bar">
+        <button class="ghost" id="play">Pause</button>
+        <input type="range" id="scrub" min="0" max="1" step="1" value="0">
+        <span class="time" id="time">0.0 s</span>
+        <select id="rate"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+    </div>
+    <div class="card" id="card">
+      <div id="verdict">—</div>
+      <div id="why">Press Run.</div>
+      <div class="warn" id="notes"></div>
+      <table class="m" id="metrics"></table>
+      <div class="small" id="note" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <h2>Live plots <span class="small" style="text-transform:none;letter-spacing:0">(grey = the run before this one)</span></h2>
+  <div id="plots"></div>
+
+  <h2>Where does it stop working?</h2>
+  <div class="card">
+    <div class="tool">
+      <label>Change <select id="lkey"></select></label>
+      <label>from <input type="number" id="llow" step="any"></label>
+      <label>to <input type="number" id="lhigh" step="any"></label>
+      <button class="ghost" id="limitBtn">Find the limit</button>
+      <span id="limitOut"></span>
+    </div>
+    <div class="small" style="margin:8px 0">One end should pass and the other should fail. The Lab narrows it down by halving 8 times.</div>
+    <div class="tool">
+      <label>Try many values of <select id="skey"></select></label>
+      <label>from <input type="number" id="sfrom" step="any"></label>
+      <label>to <input type="number" id="sto" step="any"></label>
+      <label>count <input type="number" id="scount" value="9" min="2" max="40"></label>
+      <button class="ghost" id="sweepBtn">Run them all</button>
+    </div>
+    <div id="sweepOut"></div>
+  </div>
+</main>
+</div>
+
+<script>
+"use strict";
+window.onerror = (msg, src, line) => { const d = document.createElement("div"); d.style.cssText = "position:fixed;left:0;right:0;bottom:0;background:#cf222e;color:#fff;padding:8px 14px;font:13px monospace;z-index:99"; d.textContent = "Page error: " + msg + " (line " + line + "). Please send this to Claude."; document.body.appendChild(d); };
+const $ = id => document.getElementById(id);
+const WORDS = {
+  flipped: "The robot fell over.",
+  blew_up: "The simulation became unstable (numbers blew up).",
+  joint_limit: "A leg was asked to go past a joint limit.",
+  torque_limit: "A servo sat at its torque limit for much of the run.",
+  stuck: "The robot hardly moved.",
+  too_slow: "It moved, but too little (slipping or blocked).",
+  tilted: "The body tilted more than allowed.",
+  wall_hit: "It touched a wall.",
+  model_error: "The model could not be built."
+};
+let info = null, params = {}, preset = null;
+let trace = null, prevTrace = null, result = null, shape = null, seq = 0, timer = null, cseq = 0;
+
+// ------------------------------------------------------------ setup
+let waiting = 0, waitTimer = null;     // the loader only appears when something takes longer than half a second
+function waitStart(msg) { $("waitMsg").textContent = msg || "working…"; if (!waiting++) waitTimer = setTimeout(() => { $("wait").style.display = "flex"; }, 500); }
+function waitEnd() { if (--waiting <= 0) { waiting = 0; clearTimeout(waitTimer); $("wait").style.display = "none"; } }
+
+// ------------------------------------------------------------ saved designs (lab/designs/*.yaml)
+let designs = [];       // [{name, values:{d_key: number}}]; entry 0 is geometry.yaml as it is
+function fillDesignSel(select) {
+  const sel = $("designSel"); sel.innerHTML = "";
+  designs.forEach((d, i) => sel.add(new Option(d.name, i)));
+  sel.add(new Option("edited (not saved)", "edited")); sel.options[sel.options.length - 1].hidden = true;
+  if (select !== undefined) sel.value = select;
+}
+function designValues(d) { const v = {}; info.design.forEach(c => v[c.key] = d.values[c.key] !== undefined ? d.values[c.key] : c.yaml); return v; }
+function applyDesign() {
+  const sel = $("designSel"); if (sel.value === "edited") return;
+  const v = designValues(designs[+sel.value]);
+  info.design.forEach(c => {
+    const s = $("s_" + c.key); params[c.key] = v[c.key];
+    if (v[c.key] > +s.max) s.max = v[c.key];
+    if (v[c.key] < +s.min) s.min = v[c.key];
+    s.value = v[c.key]; showVal(c.key);
+  });
+}
+function markEdited() {      // sliders no longer match the chosen design
+  const sel = $("designSel"), cur = sel.value === "edited" ? null : designValues(designs[+sel.value]);
+  const same = cur && info.design.every(c => Math.abs(params[c.key] - cur[c.key]) < c.step * 0.01);
+  if (cur && !same) { sel.options[sel.options.length - 1].hidden = false; sel.value = "edited"; }
+  else if (!cur) {     // back to a saved one that matches exactly?
+    const i = designs.findIndex(d => { const v = designValues(d); return info.design.every(c => Math.abs(params[c.key] - v[c.key]) < c.step * 0.01); });
+    if (i >= 0) { sel.value = i; sel.options[sel.options.length - 1].hidden = true; }
+  }
+}
+async function loadDesigns(select) {
+  const j = await (await fetch("/api/designs")).json();
+  designs = [{ name: "geometry.yaml (as is)", values: {} }].concat(j.designs);
+  fillDesignSel(select);
+}
+
+async function init() {
+  info = await (await fetch("/api/info")).json();
+  const sel = $("preset");
+  info.presets.forEach((p, i) => sel.add(new Option(p.name.replace(/_/g, " "), i)));
+  const startAt = Math.max(0, info.presets.findIndex(p => p.name === "ramp_climb"));
+  sel.value = startAt;
+  buildControls();
+  buildDesign();
+  $("tabS").onclick = () => { $("tabS").className = "on"; $("tabD").className = ""; $("controls").style.display = ""; $("design").style.display = "none"; };
+  $("tabD").onclick = () => { $("tabD").className = "on"; $("tabS").className = ""; $("controls").style.display = "none"; $("design").style.display = ""; };
+  for (const id of ["lkey", "skey"]) {
+    const el = $(id);
+    info.controls.forEach(c => el.add(new Option(c.label + (c.unit ? " (" + c.unit + ")" : ""), c.key)));
+    info.design.forEach(c => el.add(new Option("design: " + c.label + " (" + c.unit + ")", c.key)));
+    el.onchange = () => fillRange(id === "lkey" ? "l" : "s");
+  }
+  $("lkey").value = "ramp_angle_deg"; $("skey").value = "friction";
+  fillRange("l"); fillRange("s");
+  await loadDesigns(0);
+  sel.onchange = () => { loadPreset(); applyDesign(); run(); };
+  $("designSel").onchange = () => { applyDesign(); const e = $("designSel").options[$("designSel").options.length - 1]; e.hidden = true; run(); };
+  $("saveDesign").onclick = async () => {
+    const cur = $("designSel").value === "edited" ? "" : designs[+$("designSel").value].name;
+    const name = prompt("Name for this design (letters, digits, space, - and _):", cur === "geometry.yaml (as is)" ? "" : cur);
+    if (!name) return;
+    if (designs.some(d => d.name === name.trim()) && !confirm('"' + name.trim() + '" exists. Replace it?')) return;
+    waitStart("saving…");
+    try {
+      await post("/api/designs/save", Object.assign(body(), { name }));
+      await loadDesigns();
+      const i = designs.findIndex(d => d.name === name.trim());
+      $("designSel").value = i >= 0 ? i : 0;
+      markEdited();
+    } catch (e) { alert(e.message); }
+    finally { waitEnd(); }
+  };
+  loadPreset();
+  run();
+}
+function fillRange(p) {
+  const k = $(p + "key").value, c = info.controls.find(x => x.key === k) || info.design.find(x => x.key === k);
+  $(p === "l" ? "llow" : "sfrom").value = c.min;
+  $(p === "l" ? "lhigh" : "sto").value = c.max;
+}
+function buildControls() {
+  const box = $("controls");
+  box.innerHTML = "";
+  const gaitDiv = document.createElement("div");
+  gaitDiv.innerHTML = '<h3>Gait</h3><div class="ctl"><div class="row"><span>Walking pattern</span></div><select id="gait" style="width:100%"><option value="tripod">tripod (3 legs at a time, fast)</option><option value="wave">wave (1 leg at a time, steady)</option></select></div>';
+  box.appendChild(gaitDiv);
+  $("gait").onchange = () => { params.gait = $("gait").value; maybeRun(); };
+  let group = "Gait";
+  info.controls.forEach(c => {
+    if (c.group !== group) { group = c.group; const h = document.createElement("h3"); h.textContent = group; box.appendChild(h); }
+    const d = document.createElement("div");
+    d.className = "ctl";
+    d.innerHTML = '<div class="row"><span>' + c.label + '</span><span><span class="val" id="v_' + c.key + '"></span> <span class="unit">' + c.unit + '</span></span></div>' +
+      '<input type="range" id="s_' + c.key + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '">';
+    box.appendChild(d);
+    const s = d.querySelector("input");
+    s.oninput = () => { params[c.key] = +s.value; showVal(c.key); };
+    s.onchange = () => maybeRun();
+  });
+}
+function buildDesign() {
+  const box = $("design");
+  box.innerHTML = '<div class="small">The robot as written in <b>geometry.yaml</b> (' + info.robot.version + '). Move a slider to ask "what if the design were different?". The file is never changed. The tag is the file&rsquo;s own status for that number.</div><button class="ghost" id="resetDesign" style="margin-top:8px">Back to the yaml values</button>';
+  box.insertAdjacentHTML("beforeend", '<h3>Does it keep the yaml\'s promises?</h3><div class="small" id="claimsHead">checking…</div><div id="claims"></div>');
+  $("resetDesign").onclick = () => { info.design.forEach(c => { params[c.key] = c.yaml; $("s_" + c.key).value = c.yaml; showVal(c.key); }); markEdited(); maybeRun(); };
+  let group = "";
+  info.design.forEach(c => {
+    if (c.group !== group) { group = c.group; const h = document.createElement("h3"); h.textContent = group; box.appendChild(h); }
+    const d = document.createElement("div");
+    d.className = "ctl"; d.id = "ctl_" + c.key;
+    d.innerHTML = '<div class="row"><span>' + c.label + (c.status ? '<span class="tag ' + c.status + '">' + c.status.replace(/_/g, " ") + '</span>' : "") + '</span><span><span class="val" id="v_' + c.key + '"></span> <span class="unit">' + c.unit + '</span></span></div>' +
+      '<input type="range" id="s_' + c.key + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '"><div class="was" id="w_' + c.key + '"></div>';
+    box.appendChild(d);
+    const sl = d.querySelector("input");
+    sl.oninput = () => { params[c.key] = +sl.value; showVal(c.key); markEdited(); };
+    sl.onchange = () => maybeRun();
+  });
+}
+function showVal(key) {
+  const c = info.controls.find(x => x.key === key) || info.design.find(x => x.key === key);
+  if (c.yaml !== undefined) {
+    const same = Math.abs(params[key] - c.yaml) < c.step * 0.01;
+    $("ctl_" + key).classList.toggle("changed", !same);
+    $("w_" + key).textContent = same ? "" : "yaml says " + (+c.yaml.toPrecision(4));
+  }
+  const dec = Math.max(0, Math.min(4, -Math.floor(Math.log10(c.step))));
+  $("v_" + key).textContent = (+params[key]).toFixed(dec);
+}
+function loadPreset() {
+  preset = info.presets[+$("preset").value];
+  params = Object.assign({}, preset);
+  $("gait").value = params.gait;
+  info.controls.forEach(c => {
+    const s = $("s_" + c.key);
+    if (params[c.key] > +s.max) s.max = params[c.key];
+    if (params[c.key] < +s.min) s.min = params[c.key];
+    s.value = params[c.key];
+    showVal(c.key);
+  });
+  info.design.forEach(c => {
+    const s = $("s_" + c.key);
+    if (params[c.key] > +s.max) s.max = params[c.key];
+    if (params[c.key] < +s.min) s.min = params[c.key];
+    s.value = params[c.key];
+    showVal(c.key);
+  });
+}
+function body() {
+  const o = { preset: preset.name, gait: params.gait };
+  info.controls.forEach(c => o[c.key] = params[c.key]);
+  info.design.forEach(c => o[c.key] = params[c.key]);
+  return o;
+}
+function maybeRun() { if ($("auto").checked) { clearTimeout(timer); timer = setTimeout(run, 150); } }
+
+// ------------------------------------------------------------ running
+async function run() {
+  const my = ++seq;
+  $("busy").style.display = "block"; $("runBtn").disabled = true; waitStart("running the simulation…");
+  try {
+    const r = await fetch("/api/run", { method: "POST", body: JSON.stringify(body()) });
+    const j = await r.json();
+    if (my !== seq) return;
+    if (j.error) { $("verdict").textContent = "Error"; $("verdict").className = "fail"; $("why").textContent = j.error; return; }
+    if (trace) prevTrace = trace;
+    trace = j.trace; result = j.result; shape = j.shape;
+    if (useGL) { if (!boxBufs.length) buildBoxes(); ensureMeshes(); }
+    const nt = $("notes");
+    nt.style.display = result.notes.length ? "block" : "none";
+    nt.innerHTML = result.notes.length ? "<b>The model file is older than geometry.yaml.</b> The Lab followed the yaml. Differences (by yaml name):<br>" + result.notes.join("<br>") : "";
+    checkDesign();
+    $("robotInfo").textContent = info.robot.legs + " legs · " + j.mass_kg.toFixed(3) + " kg · servo limit " + result.stall.toFixed(3) + " N·m · geometry " + info.robot.version;
+    prepare();
+    showResult();
+    t = 0; playing = true; $("play").textContent = "Pause";
+    $("scrub").max = trace.t.length - 1;
+  } catch (e) { $("why").textContent = "Cannot reach the Lab server: " + e; }
+  finally { waitEnd(); if (my === seq) { $("busy").style.display = "none"; $("runBtn").disabled = false; } }
+}
+async function checkDesign() {
+  const my = ++cseq;
+  try {
+    const j = await post("/api/check", body());
+    if (my !== cseq) return;
+    const bad = j.claims.filter(c => !c.ok).length;
+    $("claimsHead").textContent = bad ? bad + " of " + j.claims.length + " promises broken by this design" : "All " + j.claims.length + " promises kept";
+    $("claimsHead").style.color = bad ? "var(--bad)" : "var(--ok)";
+    $("tabD").textContent = "Robot design" + (bad ? "  ✗" + bad : "");
+    $("claims").innerHTML = j.claims.map(c => '<div class="claim ' + (c.ok ? "ok" : "no") + '"><b>' + (c.ok ? "✓" : "✗") + '</b><div>' + c.what + '<div class="k">' + c.key + ' · ' + c.detail + '</div></div></div>').join("");
+  } catch (e) { $("claimsHead").textContent = "check failed: " + e.message; }
+}
+function showResult() {
+  const r = result, v = $("verdict");
+  v.textContent = r.pass ? "PASS" : "FAIL";
+  v.className = r.pass ? "pass" : "fail";
+  $("why").textContent = r.pass ? "The robot did what the scenario asked." : r.reasons.map(x => WORDS[x] || x).join(" ") + (r.message ? " " + r.message : "");
+  const row = (a, b) => "<tr><td>" + a + "</td><td>" + b + "</td></tr>";
+  $("metrics").innerHTML =
+    row("Distance forward", (r.end_x * 1000).toFixed(0) + " mm") +
+    row("Speed (gait maths says " + (r.predicted_speed * 1000).toFixed(0) + ")", (r.speed * 1000).toFixed(1) + " mm/s") +
+    row("Worst body tilt", r.tilt_max_deg.toFixed(1) + "°") +
+    row("Servo torque peak / limit", Math.max(r.femur_peak, r.tibia_peak).toFixed(3) + " / " + r.stall.toFixed(3) + " N·m") +
+    row("Servo work", r.energy_j.toFixed(2) + " J") +
+    row("Energy per metre", r.j_per_m ? r.j_per_m.toFixed(1) + " J/m" : "—");
+  $("note").textContent = "Servo work counts motion only. Holding current on the real robot adds to it.";
+}
+
+// ------------------------------------------------------------ data helpers
+function prepare() {
+  const T = trace, n = T.t.length, L = T.legs.length;
+  T.swing = [];                                   // per frame, per leg: is the foot moving (in the air)?
+  for (let i = 0; i < n; i++) {
+    const a = T.points[Math.max(0, i - 2)], b = T.points[i], dt = Math.max(0.02, T.t[i] - T.t[Math.max(0, i - 2)]);
+    const row = [];
+    for (let l = 0; l < L; l++) {
+      const o = l * 12 + 9;
+      const sp = Math.hypot(b[o] - a[o], b[o + 1] - a[o + 1], b[o + 2] - a[o + 2]) / dt;
+      row.push(sp > 0.10);
+    }
+    T.swing.push(row);
+  }
+}
+const COLORS = ["#0b5cff", "#e8590c", "#2f9e44", "#ae3ec9", "#f08c00", "#0c8599"];
+
+// ------------------------------------------------------------ plots
+const PLOTS = [
+  { id: "joints", title: "Joint angles", unit: "deg", sel: ["coxa", "femur", "tibia"], selDefault: 1,
+    series: (T, o) => T.legs.map((nm, l) => ({ label: nm, y: T.joints.map(r => r[l * 3 + o]) })) },
+  { id: "foot", title: "Foot height", unit: "mm",
+    series: T => T.legs.map((nm, l) => ({ label: nm, y: T.points.map(r => r[l * 12 + 11] * 1000) })) },
+  { id: "path", title: "Foot path, front-left leg (side view)", unit: "mm", xy: true,
+    series: T => { const n = T.t.length, from = Math.max(0, n - 150), x = [], y = [];
+      for (let i = from; i < n; i++) { const b = T.body[i], p = T.points[i], yaw = T.rpy[i][2] * Math.PI / 180;
+        const dx = p[9] - b[0], dy = p[10] - b[1]; x.push((dx * Math.cos(yaw) + dy * Math.sin(yaw)) * 1000); y.push(p[11] * 1000); }
+      return [{ label: T.legs[0], x, y }]; } },
+  { id: "tilt", title: "Body roll and pitch", unit: "deg",
+    series: T => [{ label: "roll", y: T.rpy.map(r => r[0]) }, { label: "pitch", y: T.rpy.map(r => r[1]) }] },
+  { id: "torque", title: "Servo torque (largest of 18)", unit: "N·m",
+    series: T => [{ label: "torque", y: T.torque.map(r => Math.max(...r.map(Math.abs))) }], line: () => result.stall },
+  { id: "energy", title: "Servo work so far", unit: "J", series: T => [{ label: "work", y: T.energy }] },
+  { id: "phase", title: "Gait phase (one cycle = 0 to 1)", unit: "", series: T => [{ label: "phase", y: T.phase }] },
+  { id: "pos", title: "Body forward position", unit: "mm", series: T => [{ label: "x", y: T.body.map(b => b[0] * 1000) }] },
+];
+function buildPlots() {
+  const box = $("plots");
+  PLOTS.forEach(p => {
+    const d = document.createElement("div");
+    d.className = "plot";
+    d.innerHTML = '<div class="t"><b>' + p.title + '</b><span>' + (p.sel ? '<select id="sel_' + p.id + '">' + p.sel.map((s, i) => '<option value="' + i + '">' + s + '</option>').join("") + '</select> ' : "") + p.unit + '</span></div><canvas id="c_' + p.id + '"></canvas><div class="legend" id="lg_' + p.id + '"></div>';
+    box.appendChild(d);
+    p.cv = d.querySelector("canvas");
+    p.cv.onclick = e => { if (!trace || p.xy) return; const r = p.cv.getBoundingClientRect(); const f = (e.clientX - r.left - 38) / (r.width - 46);
+      t = Math.max(0, Math.min(1, f)) * trace.t[trace.t.length - 1]; };
+    if (p.sel) { const s = d.querySelector("select"); s.value = p.selDefault || 0; s.onchange = () => draw(); }
+  });
+}
+function drawPlot(p) {
+  const cv = p.cv, dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!trace) return;
+  const arg = p.sel ? +document.getElementById("sel_" + p.id).value : 0;
+  const now = p.series(trace, arg), before = prevTrace ? p.series(prevTrace, arg) : [];
+  const padL = 38, padR = 8, padT = 6, padB = 16;
+  const xs = s => p.xy ? s.x : null;
+  let x0 = 0, x1 = trace.t[trace.t.length - 1];
+  let y0 = Infinity, y1 = -Infinity;
+  if (p.xy) { x0 = Infinity; x1 = -Infinity; }
+  [...now, ...before].forEach(s => { s.y.forEach(v => { if (v < y0) y0 = v; if (v > y1) y1 = v; }); if (p.xy) s.x.forEach(v => { if (v < x0) x0 = v; if (v > x1) x1 = v; }); });
+  if (p.line) { y1 = Math.max(y1, p.line()); y0 = Math.min(y0, 0); }
+  if (!isFinite(y0)) { y0 = 0; y1 = 1; }
+  if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+  const m = (y1 - y0) * 0.06; y0 -= m; y1 += m;
+  if (p.xy && x1 - x0 < 1e-9) { x0 -= 1; x1 += 1; }
+  const X = v => padL + (v - x0) / (x1 - x0) * (W - padL - padR), Y = v => H - padB - (v - y0) / (y1 - y0) * (H - padT - padB);
+  g.strokeStyle = "#eee"; g.fillStyle = "#888"; g.font = "10px system-ui"; g.lineWidth = 1;
+  for (let k = 0; k <= 3; k++) { const v = y0 + (y1 - y0) * k / 3, y = Y(v); g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke();
+    g.textAlign = "right"; g.fillText(Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(1) : v.toFixed(2), padL - 4, y + 3); }
+  g.textAlign = "center";
+  for (let k = 0; k <= 4; k++) { const v = x0 + (x1 - x0) * k / 4; g.fillText(p.xy ? v.toFixed(0) : v.toFixed(0) + "s", X(v), H - 3); }
+  const line = (xv, yv, color, w, dash) => { g.beginPath(); g.setLineDash(dash || []); g.strokeStyle = color; g.lineWidth = w;
+    for (let i = 0; i < yv.length; i++) { const px = X(xv ? xv[i] : (xv === null ? 0 : 0)), py = Y(yv[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.setLineDash([]); };
+  const tx = T => T.t;
+  before.forEach(s => { const T = prevTrace; const xv = p.xy ? s.x : T.t; const tmax = T.t[T.t.length - 1];
+    g.beginPath(); g.strokeStyle = "#c8c8c8"; g.lineWidth = 1;
+    for (let i = 0; i < s.y.length; i++) { const px = X(p.xy ? s.x[i] : T.t[i] * (x1 / tmax)), py = Y(s.y[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); });
+  now.forEach((s, k) => { g.beginPath(); g.strokeStyle = now.length === 1 ? "#111" : COLORS[k % COLORS.length]; g.lineWidth = 1.4;
+    for (let i = 0; i < s.y.length; i++) { const px = X(p.xy ? s.x[i] : trace.t[i]), py = Y(s.y[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); });
+  if (p.line) { const y = Y(p.line()); g.strokeStyle = "#cf222e"; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.setLineDash([]); g.fillStyle = "#cf222e"; g.textAlign = "left"; g.fillText("limit", padL + 3, y - 3); }
+  const f = frame();
+  if (p.xy) { const s = now[0]; const i = Math.max(0, Math.min(s.x.length - 1, f - (trace.t.length - s.x.length)));
+    g.fillStyle = "#0b5cff"; g.beginPath(); g.arc(X(s.x[i]), Y(s.y[i]), 3.5, 0, 7); g.fill(); }
+  else { const cx = X(trace.t[f]); g.strokeStyle = "#0b5cff"; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, padT); g.lineTo(cx, H - padB); g.stroke(); }
+  const lg = $("lg_" + p.id);
+  if (!lg.dataset.k || lg.dataset.k !== String(now.length)) { lg.dataset.k = now.length; lg.innerHTML = now.length > 1 ? now.map((s, k) => '<span><i style="background:' + COLORS[k % COLORS.length] + '"></i>' + s.label + '</span>').join("") : ""; }
+}
+
+// ------------------------------------------------------------ 3D view (plain canvas, no libraries)
+const view = $("view"), view2d = $("view2d");
+let az = -0.9, el = 0.55, dist = 0.7, follow = [0, 0, 0.04];
+function orbit(view) { view.onmousedown = e => { const sx = e.clientX, sy = e.clientY, a0 = az, e0 = el; view.style.cursor = "grabbing";
+  const mv = ev => { az = a0 - (ev.clientX - sx) * 0.008; el = Math.max(0.05, Math.min(1.5, e0 + (ev.clientY - sy) * 0.006)); };
+  const up = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); view.style.cursor = "grab"; };
+  window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up); };
+view.onwheel = e => { e.preventDefault(); dist = Math.max(0.25, Math.min(2.5, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }; }
+orbit(view); orbit(view2d);
+
+function drawScene2D() {
+  const dpr = window.devicePixelRatio || 1, W = view2d.clientWidth, H = view2d.clientHeight;
+  if (view2d.width !== W * dpr) { view2d.width = W * dpr; view2d.height = H * dpr; }
+  const g = view2d.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const f = trace ? frame() : 0, b = trace ? trace.body[f] : [0, 0, 0.04];
+  follow[0] += (b[0] - follow[0]) * 0.2; follow[1] += (b[1] - follow[1]) * 0.2; follow[2] = Math.max(0, b[2] - 0.04) * 0.5;
+  const cz = Math.cos(az), sz = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), F = Math.min(W, H * 1.6) * 0.9;
+  const P = p => { const dx = p[0] - follow[0], dy = p[1] - follow[1], z = p[2] - follow[2];
+    const x1 = dx * cz + dy * sz, y1 = -dx * sz + dy * cz, depth = y1 * ce - z * se + dist, s = F * 0.55 / Math.max(0.05, depth);
+    return [W / 2 + x1 * s, H * 0.58 - (y1 * se + z * ce) * s, depth, s]; };
+  // floor grid, snapped to the world so it slides past when the robot walks
+  const R = 0.7, st = 0.1, gx = Math.round(follow[0] / st) * st, gy = Math.round(follow[1] / st) * st;
+  g.lineWidth = 1;
+  for (let k = -7; k <= 7; k++) {
+    g.strokeStyle = "#e4e4e4";
+    let a = P([gx + k * st, gy - R, 0]), c = P([gx + k * st, gy + R, 0]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke();
+    a = P([gx - R, gy + k * st, 0]); c = P([gx + R, gy + k * st, 0]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke();
+  }
+  const items = [];
+  const poly = (pts, fill, stroke) => { const q = pts.map(P); items.push({ d: q.reduce((s, v) => s + v[2], 0) / q.length, f: () => { g.beginPath(); q.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } }); };
+  const box = (x0, x1, y0, y1, z0, z1, col) => {
+    poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col[0], col[1]);
+    poly([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], col[2], col[1]);
+    poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], col[2], col[1]);
+    poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], col[2], col[1]);
+    poly([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], col[2], col[1]); };
+  const earth = ["#efe3d3", "#b89d7e", "#e2d3bf"], wallc = ["#d6d9df", "#8b909a", "#c3c7cf"];
+  const hw = 0.45, len = 0.9;
+  if (params.step_up_height > 0) box(params.step_x, params.step_x + len, -hw, hw, 0, params.step_up_height, earth);
+  if (params.ramp_angle_deg > 0) { const th = params.ramp_angle_deg * Math.PI / 180, x = params.ramp_x, l = Math.min(len, 0.5 / Math.sin(th) > len ? len : 0.5 / Math.sin(th)), h = l * Math.sin(th), xe = x + l * Math.cos(th);
+    poly([[x, -hw, 0], [xe, -hw, h], [xe, hw, h], [x, hw, 0]], earth[0], earth[1]);
+    poly([[x, -hw, 0], [xe, -hw, h], [xe, -hw, 0]], earth[2], earth[1]);
+    poly([[x, hw, 0], [xe, hw, h], [xe, hw, 0]], earth[2], earth[1]);
+    poly([[xe, -hw, 0], [xe, hw, 0], [xe, hw, h], [xe, -hw, h]], earth[2], earth[1]); }
+  ((preset && preset.walls) || []).forEach(w => { const dx = w[2] - w[0], dy = w[3] - w[1], l = Math.hypot(dx, dy), nx = -dy / l * 0.005, ny = dx / l * 0.005;
+    const q = [[w[0] - nx, w[1] - ny], [w[2] - nx, w[3] - ny], [w[2] + nx, w[3] + ny], [w[0] + nx, w[1] + ny]];
+    poly([[...q[0], 0.1], [...q[1], 0.1], [...q[2], 0.1], [...q[3], 0.1]], wallc[0], wallc[1]);
+    poly([[...q[0], 0], [...q[1], 0], [...q[1], 0.1], [...q[0], 0.1]], wallc[2], wallc[1]);
+    poly([[...q[3], 0], [...q[2], 0], [...q[2], 0.1], [...q[3], 0.1]], wallc[2], wallc[1]); });
+
+  if (trace) {
+    // where it has been
+    g.strokeStyle = "rgba(11,92,255,.35)"; g.lineWidth = 1.5; g.beginPath();
+    for (let i = 0; i <= f; i += 2) { const q = P([trace.body[i][0], trace.body[i][1], 0.001]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke();
+    const pts = trace.points[f], L = trace.legs.length, sw = trace.swing[f];
+    const ground = p => { const v = [p[0], p[1], 0.0005]; return v; };
+    // body plate: the six hip points in order around the body
+    const hips = [...Array(L).keys()].map(l => pts.slice(l * 12, l * 12 + 3)); const cx = hips.reduce((s, h) => s + h[0], 0) / L, cy = hips.reduce((s, h) => s + h[1], 0) / L;
+    hips.sort((a, c) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(c[1] - cy, c[0] - cx));
+    items.push({ d: 1e9, f: () => { const q = hips.map(h => P(ground(h))); g.beginPath(); q.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.closePath(); g.fillStyle = "rgba(0,0,0,.08)"; g.fill(); } });  // shadow, drawn first below
+    items.sort((a, c) => c.d - a.d);
+    if (shape) {
+      // The body as geometry.yaml describes it: two plates and the electronics between them, turned with the robot.
+      const r = trace.rpy[f].map(v => v * Math.PI / 180), cr = Math.cos(r[0]), sr = Math.sin(r[0]), cp = Math.cos(r[1]), sp = Math.sin(r[1]), cyw = Math.cos(r[2]), syw = Math.sin(r[2]);
+      const M = [cyw * cp, cyw * sp * sr - syw * cr, cyw * sp * cr + syw * sr, syw * cp, syw * sp * sr + cyw * cr, syw * sp * cr - cyw * sr, -sp, cp * sr, cp * cr];
+      const Wp = q => [M[0] * q[0] + M[1] * q[1] + M[2] * q[2] + b[0], M[3] * q[0] + M[4] * q[1] + M[5] * q[2] + b[1], M[6] * q[0] + M[7] * q[1] + M[8] * q[2] + b[2]];
+      const rgb = (c, k, a) => "rgba(" + Math.round(c[0] * 255 * k) + "," + Math.round(c[1] * 255 * k) + "," + Math.round(c[2] * 255 * k) + "," + a + ")";
+      const obox = (c, h, col, a) => {
+        const v = []; for (let i = 0; i < 8; i++) v.push(Wp([c[0] + (i & 1 ? h[0] : -h[0]), c[1] + (i & 2 ? h[1] : -h[1]), c[2] + (i & 4 ? h[2] : -h[2])]));
+        [[0, 1, 3, 2, 0.6], [4, 5, 7, 6, 1.0], [0, 1, 5, 4, 0.8], [2, 3, 7, 6, 0.8], [0, 2, 6, 4, 0.7], [1, 3, 7, 5, 0.7]]
+          .forEach(fc => poly([v[fc[0]], v[fc[1]], v[fc[2]], v[fc[3]]], rgb(col, fc[4], a), "rgba(0,0,0,.30)"));
+      };
+      const px = shape.plate_x, py = shape.plate_y;
+      const pc = z => [(px[0] + px[1]) / 2, (py[0] + py[1]) / 2, z], ph = t => [(px[1] - px[0]) / 2, (py[1] - py[0]) / 2, t / 2];
+      obox(pc(shape.top.z - shape.top.t / 2), ph(shape.top.t), shape.top.color, 0.55);
+      obox(pc(shape.bottom.z - shape.bottom.t / 2), ph(shape.bottom.t), shape.bottom.color, 0.55);
+      shape.boxes.forEach(e => obox(e.center, [e.size[0] / 2, e.size[1] / 2, e.size[2] / 2], e.color, 1));
+    } else poly(hips, "rgba(60,60,64,.92)", "#111");
+    const yaw = trace.rpy[f][2] * Math.PI / 180, nose = [b[0] + 0.12 * Math.cos(yaw), b[1] + 0.12 * Math.sin(yaw), b[2]];
+    const nb = P(b), nn = P(nose); items.push({ d: nb[2] - 0.001, f: () => { g.strokeStyle = "#0b5cff"; g.lineWidth = 2; g.beginPath(); g.moveTo(nb[0], nb[1]); g.lineTo(nn[0], nn[1]); g.stroke(); } });
+    for (let l = 0; l < L; l++) {
+      const a = [0, 1, 2, 3].map(k => P(pts.slice(l * 12 + k * 3, l * 12 + k * 3 + 3)));
+      const col = sw[l] ? "#0b5cff" : "#111";
+      for (let k = 0; k < 3; k++) items.push({ d: (a[k][2] + a[k + 1][2]) / 2 - 0.0005, f: () => { g.strokeStyle = col; g.lineWidth = Math.max(2, a[k][3] * 0.006); g.lineCap = "round"; g.beginPath(); g.moveTo(a[k][0], a[k][1]); g.lineTo(a[k + 1][0], a[k + 1][1]); g.stroke(); } });
+      items.push({ d: a[3][2] - 0.002, f: () => { g.fillStyle = sw[l] ? "#0b5cff" : "#111"; g.beginPath(); g.arc(a[3][0], a[3][1], Math.max(2.5, a[3][3] * (shape ? shape.foot_radius : 0.006)), 0, 7); g.fill(); } });
+    }
+  }
+  const shadow = items.filter(i => i.d === 1e9), rest = items.filter(i => i.d !== 1e9).sort((a, c) => c.d - a.d);
+  shadow.forEach(i => i.f()); rest.forEach(i => i.f());
+  if (!trace) { g.fillStyle = "#999"; g.textAlign = "center"; g.fillText("press Run", W / 2, H / 2); }
+}
+
+
+// ------------------------------------------------------------ 3D view with WebGL: the robot's real STL parts
+// Each body of the robot (torso, and coxa/femur/tibia of every leg) has a pose from the simulation. The parts listed in
+// geometry.yaml (visual:) are drawn at those poses, the same way the MuJoCo viewer does.
+const gl = view.getContext("webgl", { antialias: true });
+let useGL = false, prog = null, loc = {}, meshes = {}, meshState = "idle", boxBufs = [], terrain = { key: "", earth: null, wall: null }, dyn = null;
+const VS = "attribute vec3 aPos; attribute vec3 aNor; uniform mat4 uVP; uniform mat4 uModel; varying vec3 vN;" +
+  "void main(){ vN = (uModel * vec4(aNor, 0.0)).xyz; gl_Position = uVP * (uModel * vec4(aPos, 1.0)); }";
+const FS = "precision mediump float; varying vec3 vN; uniform vec4 uColor; uniform float uLit;" +
+  "void main(){ vec3 n = normalize(vN); float d = abs(dot(n, normalize(vec3(0.45, 0.30, 0.85)))); float k = mix(1.0, 0.40 + 0.60 * d, uLit);" +
+  "gl_FragColor = vec4(uColor.rgb * k, uColor.a); }";
+function glInit() {
+  const mk = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+  prog = gl.createProgram(); gl.attachShader(prog, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  loc = { aPos: gl.getAttribLocation(prog, "aPos"), aNor: gl.getAttribLocation(prog, "aNor"), uVP: gl.getUniformLocation(prog, "uVP"),
+          uModel: gl.getUniformLocation(prog, "uModel"), uColor: gl.getUniformLocation(prog, "uColor"), uLit: gl.getUniformLocation(prog, "uLit") };
+  gl.enableVertexAttribArray(loc.aPos); gl.enableVertexAttribArray(loc.aNor);
+  gl.enable(gl.DEPTH_TEST);
+  dyn = { p: gl.createBuffer(), n: gl.createBuffer() };
+}
+try { if (gl) { glInit(); useGL = true; } } catch (e) { console.error("WebGL not usable, using the simple view:", e); }
+function fallbackTo2D(why) { console.error(why); useGL = false; view.style.display = "none"; view2d.style.display = "block"; $("loadmsg").style.display = "none"; }
+if (!useGL) fallbackTo2D("no WebGL");
+
+// small matrix helpers (column-major, like WebGL wants)
+const I4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+function mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let t = 0; for (let k = 0; k < 4; k++) t += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = t; } return o; }
+function persp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); }
+function lookAt(e, c, u) {
+  let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z); z = z.map(v => v / l);
+  let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x); x = x.map(v => v / l);
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  const d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -d(x, e), -d(y, e), -d(z, e), 1]);
+}
+function poseMat(p, o) {      // x y z, quaternion w x y z
+  const w = p[o + 3], x = p[o + 4], y = p[o + 5], z = p[o + 6];
+  return new Float32Array([1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y), 0,
+                           2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x), 0,
+                           2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y), 0, p[o], p[o + 1], p[o + 2], 1]);
+}
+
+// triangles with their flat normals
+function triSoup() {
+  const pos = [], nor = [];
+  return { pos, nor, tri(a, b, c) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(q => q / l);
+    pos.push(...a, ...b, ...c); nor.push(...n, ...n, ...n);
+  }, quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); } };
+}
+function addBox(sp, x0, x1, y0, y1, z0, z1) {
+  const v = i => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0];
+  [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].forEach(f => sp.quad(v(f[0]), v(f[1]), v(f[2]), v(f[3])));
+}
+function makeBuf(pos, nor) {
+  const b = { n: pos.length / 3, p: gl.createBuffer(), q: gl.createBuffer() };
+  gl.bindBuffer(gl.ARRAY_BUFFER, b.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, b.q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(nor), gl.STATIC_DRAW);
+  return b;
+}
+function drawBuf(b, model, c, lit) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, b.p); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, b.q); gl.vertexAttribPointer(loc.aNor, 3, gl.FLOAT, false, 0, 0);
+  gl.uniformMatrix4fv(loc.uModel, false, model); gl.uniform4f(loc.uColor, c[0], c[1], c[2], 1); gl.uniform1f(loc.uLit, lit);
+  gl.drawArrays(gl.TRIANGLES, 0, b.n);
+}
+function drawLines(pts, mode, c) {      // pts: flat x y z list
+  const n = pts.length / 3; if (n < 2) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, dyn.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+  const up = new Float32Array(n * 3); for (let i = 0; i < n; i++) up[i * 3 + 2] = 1;
+  gl.bindBuffer(gl.ARRAY_BUFFER, dyn.n); gl.bufferData(gl.ARRAY_BUFFER, up, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(loc.aNor, 3, gl.FLOAT, false, 0, 0);
+  gl.uniformMatrix4fv(loc.uModel, false, I4); gl.uniform4f(loc.uColor, c[0], c[1], c[2], 1); gl.uniform1f(loc.uLit, 0);
+  gl.drawArrays(mode, 0, n);
+}
+
+// the robot's STL files (binary STL: 80 byte header, triangle count, then 50 bytes per triangle)
+async function loadStl(name) {
+  const buf = await (await fetch("/meshes/" + name)).arrayBuffer();
+  const dv = new DataView(buf), n = dv.getUint32(80, true), pos = new Float32Array(n * 9), nor = new Float32Array(n * 9);
+  for (let i = 0; i < n; i++) {
+    const o = 84 + 50 * i + 12;
+    for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(o + 4 * k, true);
+    const ax = pos[i * 9 + 3] - pos[i * 9], ay = pos[i * 9 + 4] - pos[i * 9 + 1], az = pos[i * 9 + 5] - pos[i * 9 + 2];
+    const bx = pos[i * 9 + 6] - pos[i * 9], by = pos[i * 9 + 7] - pos[i * 9 + 1], bz = pos[i * 9 + 8] - pos[i * 9 + 2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (let v = 0; v < 3; v++) { nor[i * 9 + v * 3] = nx; nor[i * 9 + v * 3 + 1] = ny; nor[i * 9 + v * 3 + 2] = nz; }
+  }
+  return makeBuf(pos, nor);
+}
+async function ensureMeshes() {
+  if (!useGL || !shape || meshState !== "idle") return;
+  meshState = "loading"; $("loadmsg").style.display = "block";
+  try {
+    const names = new Set(); Object.values(shape.links).forEach(parts => parts.forEach(pt => names.add(pt.mesh)));
+    await Promise.all([...names].map(async nm => { meshes[nm] = await loadStl(nm); }));
+    meshState = "ready"; $("loadmsg").style.display = "none";
+  } catch (e) { meshState = "failed"; fallbackTo2D("could not load the robot parts: " + e); }
+}
+function buildBoxes() {        // the electronics inside the body (battery, regulators, boards ...), straight from geometry.yaml
+  boxBufs = shape.boxes.map(e => { const sp = triSoup(); const h = e.size.map(v => v / 2), c = e.center;
+    addBox(sp, c[0] - h[0], c[0] + h[0], c[1] - h[1], c[1] + h[1], c[2] - h[2], c[2] + h[2]); return { buf: makeBuf(sp.pos, sp.nor), color: e.color }; });
+}
+
+function buildTerrain() {
+  const wallsKey = JSON.stringify((preset && preset.walls) || []);
+  const key = [params.step_x, params.step_up_height, params.ramp_x, params.ramp_angle_deg, wallsKey].join("|");
+  if (key === terrain.key) return;
+  terrain.key = key;
+  const earth = triSoup(), wall = triSoup(), hw = 0.8;
+  if (params.step_up_height > 0) addBox(earth, params.step_x, params.step_x + 1.2, -hw, hw, 0, params.step_up_height);
+  if (params.ramp_angle_deg > 0) {
+    const th = params.ramp_angle_deg * Math.PI / 180, x = params.ramp_x, l = Math.min(2.0, 0.6 / Math.sin(th)), h = l * Math.sin(th), xe = x + l * Math.cos(th);
+    const A = [x, -hw, 0], B = [x, hw, 0], C = [xe, hw, h], D = [xe, -hw, h], E = [xe, hw, 0], F = [xe, -hw, 0];
+    earth.quad(A, B, C, D); earth.tri(A, D, F); earth.tri(B, E, C); earth.quad(F, D, C, E);
+  }
+  ((preset && preset.walls) || []).forEach(w => {
+    const dx = w[2] - w[0], dy = w[3] - w[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 0.005, ny = dx / l * 0.005, ex = dx / l * 0.005, ey = dy / l * 0.005;
+    const q = [[w[0] - nx - ex, w[1] - ny - ey], [w[2] - nx + ex, w[3] - ny + ey], [w[2] + nx + ex, w[3] + ny + ey], [w[0] + nx - ex, w[1] + ny - ey]];
+    const lo = i => [q[i][0], q[i][1], 0], hi = i => [q[i][0], q[i][1], 0.1];
+    wall.quad(hi(0), hi(1), hi(2), hi(3));
+    for (let i = 0; i < 4; i++) wall.quad(lo(i), lo((i + 1) % 4), hi((i + 1) % 4), hi(i));
+  });
+  terrain.earth = earth.pos.length ? makeBuf(earth.pos, earth.nor) : null;
+  terrain.wall = wall.pos.length ? makeBuf(wall.pos, wall.nor) : null;
+}
+
+function drawGL() {
+  const dpr = window.devicePixelRatio || 1, W = view.clientWidth, H = view.clientHeight;
+  if (view.width !== Math.round(W * dpr)) { view.width = Math.round(W * dpr); view.height = Math.round(H * dpr); }
+  gl.viewport(0, 0, view.width, view.height);
+  gl.clearColor(0.98, 0.98, 0.98, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const f = trace ? frame() : 0, b = trace ? trace.body[f] : [0, 0, 0.04];
+  follow[0] += (b[0] - follow[0]) * 0.2; follow[1] += (b[1] - follow[1]) * 0.2; follow[2] = 0.03;
+  const eye = [follow[0] + dist * Math.cos(el) * Math.cos(az), follow[1] + dist * Math.cos(el) * Math.sin(az), follow[2] + dist * Math.sin(el)];
+  gl.uniformMatrix4fv(loc.uVP, false, mul(persp(0.7, W / H, 0.05, 30), lookAt(eye, follow, [0, 0, 1])));
+  // floor and grid (the grid is fixed in the world, so it slides past when the robot walks)
+  const R = 3, fx = follow[0], fy = follow[1];
+  drawLines([fx - R, fy - R, -0.0005, fx + R, fy - R, -0.0005, fx + R, fy + R, -0.0005, fx - R, fy - R, -0.0005, fx + R, fy + R, -0.0005, fx - R, fy + R, -0.0005], gl.TRIANGLES, [0.94, 0.94, 0.94]);
+  const gx = Math.round(fx / 0.1) * 0.1, gy = Math.round(fy / 0.1) * 0.1, grid = [];
+  for (let k = -12; k <= 12; k++) { grid.push(gx + k * 0.1, gy - 1.2, 0.0004, gx + k * 0.1, gy + 1.2, 0.0004, gx - 1.2, gy + k * 0.1, 0.0004, gx + 1.2, gy + k * 0.1, 0.0004); }
+  drawLines(grid, gl.LINES, [0.84, 0.84, 0.84]);
+  buildTerrain();
+  if (terrain.earth) drawBuf(terrain.earth, I4, [0.89, 0.83, 0.75], 1);
+  if (terrain.wall) drawBuf(terrain.wall, I4, [0.78, 0.80, 0.84], 1);
+  if (!trace || !shape) return;
+  const trail = []; for (let i = 0; i <= f; i += 2) trail.push(trace.body[i][0], trace.body[i][1], 0.001);
+  drawLines(trail, gl.LINE_STRIP, [0.04, 0.36, 1.0]);
+  if (meshState === "idle") ensureMeshes();
+  if (meshState !== "ready") return;
+  const P = trace.poses[f], L = trace.legs.length;
+  const part = (parts, model) => parts.forEach(pt => drawBuf(meshes[pt.mesh], model, pt.color, 1));
+  const torso = poseMat(P, 0);
+  part(shape.links.torso, torso);
+  boxBufs.forEach(bx => drawBuf(bx.buf, torso, bx.color, 1));
+  for (let l = 0; l < L; l++) {
+    const side = shape.side[trace.legs[l]];
+    ["coxa_", "femur_", "tibia_"].forEach((nm, k) => part(shape.links[nm + side], poseMat(P, 7 * (1 + 3 * l + k))));
+  }
+}
+function drawScene() { if (useGL) drawGL(); else drawScene2D(); }
+
+// ------------------------------------------------------------ playback
+let t = 0, playing = true, last = performance.now();
+function frame() { if (!trace) return 0; const n = trace.t.length; return Math.max(0, Math.min(n - 1, Math.round(t / 0.02))); }
+function draw() { drawScene(); PLOTS.forEach(drawPlot); }
+function tick(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (trace && playing) { t += dt * +$("rate").value; const end = trace.t[trace.t.length - 1]; if (t >= end) { t = end; playing = false; $("play").textContent = "Replay"; } }
+  if (trace) { $("scrub").value = frame(); $("time").textContent = t.toFixed(1) + " s / " + trace.t[trace.t.length - 1].toFixed(0) + " s"; }
+  draw(); requestAnimationFrame(tick);
+}
+$("play").onclick = () => { if (!trace) return; const end = trace.t[trace.t.length - 1]; if (t >= end) t = 0; playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+$("scrub").oninput = () => { playing = false; $("play").textContent = "Play"; t = +$("scrub").value * 0.02; };
+$("runBtn").onclick = run;
+
+// ------------------------------------------------------------ limit and sweep
+async function post(url, o) { const r = await fetch(url, { method: "POST", body: JSON.stringify(o) }); const j = await r.json(); if (j.error) throw new Error(j.error); return j; }
+$("limitBtn").onclick = async () => {
+  const key = $("lkey").value, c = info.controls.find(x => x.key === key) || info.design.find(x => x.key === key);
+  $("limitOut").textContent = "working…"; $("limitBtn").disabled = true; waitStart("looking for the limit…");
+  try {
+    const j = await post("/api/limit", Object.assign(body(), { key, low: $("llow").value, high: $("lhigh").value }));
+    if (!j.found) $("limitOut").textContent = "Every value from " + $("llow").value + " to " + $("lhigh").value + " " + (j.all_pass ? "passes" : "fails") + ": no limit in that range.";
+    else $("limitOut").textContent = c.label + ": " + (j.easy_end_passes ? "passes" : "fails") + " up to about " + (+j.low).toPrecision(4) + " " + c.unit + ", " + (j.easy_end_passes ? "fails" : "passes") + " from about " + (+j.high).toPrecision(4) + " " + c.unit + ".";
+  } catch (e) { $("limitOut").textContent = e.message; }
+  waitEnd(); $("limitBtn").disabled = false;
+};
+$("sweepBtn").onclick = async () => {
+  const key = $("skey").value, c = info.controls.find(x => x.key === key) || info.design.find(x => x.key === key);
+  $("sweepOut").textContent = "running…"; $("sweepBtn").disabled = true; waitStart("running them all…");
+  try {
+    const j = await post("/api/sweep", Object.assign(body(), { key, from: $("sfrom").value, to: $("sto").value, count: $("scount").value }));
+    const cells = j.rows.map(r => '<div class="cell ' + (r.pass ? "p" : "f") + '" title="' + (r.why || "ok") + ' · speed ' + (r.speed * 1000).toFixed(1) + ' mm/s · ' + r.j_per_m.toFixed(1) + ' J/m">' + (+r.x).toPrecision(3) + '<small>' + (r.pass ? "pass" : r.why.split("+")[0].replace("_", " ")) + '</small></div>').join("");
+    $("sweepOut").innerHTML = '<div class="small" style="margin-bottom:4px">' + c.label + ' (' + c.unit + '). Hover a cell for details.</div><div class="cells">' + cells + '</div>';
+  } catch (e) { $("sweepOut").textContent = e.message; }
+  waitEnd(); $("sweepBtn").disabled = false;
+};
+
+// ------------------------------------------------------------ save as a scenario file for the terminal tool
+$("yamlBtn").onclick = () => {
+  const p = params, n = x => +(+x).toPrecision(6);
+  let y = "name: " + preset.name + "_page\n" +
+    "gait: {name: " + p.gait + ", step_length: " + n(p.step_length) + ", step_height: " + n(p.step_height) + ", speed: " + n(p.speed) + ", turn_deg_per_step: " + n(p.turn_deg_per_step) + ", body_height: " + n(p.body_height) + "}\n" +
+    "robot: {payload_kg: " + n(p.payload_kg) + ", mass_scale: " + n(p.mass_scale) + "}\n" +
+    "terrain:\n  friction: " + n(p.friction) + "\n";
+  if (p.ramp_angle_deg > 0) y += "  ramps: [{x: " + n(p.ramp_x) + ", angle_deg: " + n(p.ramp_angle_deg) + "}]\n";
+  if (p.step_up_height > 0) y += "  steps: [{x: " + n(p.step_x) + ", height: " + n(p.step_up_height) + "}]\n";
+  if (((preset && preset.walls) || []).length) y += "  walls: [" + preset.walls.map(w => "[" + w.join(", ") + "]").join(", ") + "]\n";
+  const dz = info.design.filter(c => Math.abs(p[c.key] - c.yaml) >= c.step * 0.01);
+  if (dz.length) y += "design: {" + dz.map(c => c.key.slice(2) + ": " + (+(p[c.key] * c.scale).toPrecision(6))).join(", ") + "}\n";
+  y += "run: {seconds: " + n(p.seconds) + "}\npass: {min_forward_m: " + n(p.min_forward_m) + ", max_tilt_deg: " + n(p.max_tilt_deg) + "}\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([y], { type: "text/yaml" })); a.download = preset.name + "_page.yaml"; a.click();
+};
+
+buildPlots();
+init();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

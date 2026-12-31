@@ -1,0 +1,5 @@
+# Tripod gait on flat ground with the default step. The baseline everything else is compared with.
+name: flat_walk
+gait: {name: tripod, step_length: 0.04, step_height: 0.015, speed: 0.5}
+run: {seconds: 8}
+pass: {min_forward_m: 0.05, max_tilt_deg: 5, min_speed_ratio: 0.85}

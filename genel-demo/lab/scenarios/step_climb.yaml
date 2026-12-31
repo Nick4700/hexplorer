@@ -1,0 +1,7 @@
+# Project promise: climb 0.3 H (23 mm). Needs the body raised to 55 mm and a 26 mm step height.
+name: step_climb
+gait: {name: tripod, step_length: 0.04, step_height: 0.026, speed: 0.5, body_height: 0.055}
+terrain:
+  steps: [{x: 0.14, height: 0.023}]
+run: {seconds: 18}
+pass: {min_forward_m: 0.30, max_tilt_deg: 15}

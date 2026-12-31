@@ -1,0 +1,7 @@
+# A wall 0.25 m ahead: the robot should walk into it and be stopped (a wall_hit is the expected answer).
+name: wall_ahead
+gait: {name: tripod, step_length: 0.04, step_height: 0.015, speed: 0.5}
+terrain:
+  walls: [[0.25, -0.5, 0.25, 0.5]]
+run: {seconds: 10}
+pass: {min_forward_m: 0.05, max_tilt_deg: 10, max_wall_contacts: 0}

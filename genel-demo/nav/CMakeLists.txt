@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.16)
+project(hexnav LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+include(FetchContent)
+find_package(yaml-cpp QUIET)
+if(NOT yaml-cpp_FOUND)
+  FetchContent_Declare(yaml-cpp GIT_REPOSITORY https://github.com/jbeder/yaml-cpp.git GIT_TAG master GIT_SHALLOW TRUE)
+  set(YAML_CPP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+  set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+  FetchContent_MakeAvailable(yaml-cpp)
+endif()
+
+# The repo root (where geometry/ lives); hexnav uses it unless HX_ROOT is set.
+get_filename_component(HEXNAV_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+
+add_library(hexnav_core STATIC src/grid.cpp src/cost.cpp src/planner.cpp src/range_source.cpp
+                               src/occupancy.cpp src/pose.cpp src/report.cpp)
+target_include_directories(hexnav_core PUBLIC src)
+target_link_libraries(hexnav_core PUBLIC yaml-cpp)
+if(MSVC)
+  target_compile_options(hexnav_core PRIVATE /W3)
+else()
+  target_compile_options(hexnav_core PRIVATE -Wall -Wextra)
+endif()
+
+add_executable(hexnav src/main.cpp)
+target_link_libraries(hexnav PRIVATE hexnav_core)
+target_compile_definitions(hexnav PRIVATE HEXNAV_DIR="${CMAKE_CURRENT_SOURCE_DIR}" HEXNAV_REPO_ROOT="${HEXNAV_REPO_ROOT}")
+
+enable_testing()
+find_package(GTest REQUIRED)
+foreach(t test_planner test_sensor test_yaml_driven)
+  add_executable(${t} test/${t}.cpp)
+  target_link_libraries(${t} PRIVATE hexnav_core GTest::gtest_main)
+  target_compile_definitions(${t} PRIVATE HEXNAV_DIR="${CMAKE_CURRENT_SOURCE_DIR}" HEXNAV_REPO_ROOT="${HEXNAV_REPO_ROOT}")
+  add_test(NAME ${t} COMMAND ${t})
+endforeach()

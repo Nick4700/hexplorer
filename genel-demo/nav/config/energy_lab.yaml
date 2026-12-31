@@ -1,0 +1,15 @@
+# Energy prices MEASURED BY THE LAB (hexlab prices). Unit: joule of servo mechanical work (sum of |torque x joint speed| x time).
+# Holding losses (current while standing still) are not in these numbers. Robot: geometry.yaml version v1, mass 0.812 kg.
+# Made again for a new design with:  build/hexlab prices scenarios <this file>
+flat_per_m: 6.607        # measured: tripod walk on flat ground
+rough_factor: 2.5       # NOT measured: the Lab has no rough ground yet. Estimate.
+climb_per_m: 7.966      # physics: mass x 9.81 (the least work to lift the body one metre)
+max_step_m: 0.02734       # measured: highest step the tripod walk still climbs (hexlab limit)
+max_slope_deg: 21.17     # measured: steepest ramp it still climbs
+turn_per_deg: 0.0126     # measured: turning on the spot, joules per degree
+slope_factor:           # measured: [slope in degrees, factor on the flat price], climbing work taken out
+  - [0, 1]
+  - [5, 1.328]
+  - [10, 1.482]
+  - [15, 1.735]
+  - [20, 2.15]

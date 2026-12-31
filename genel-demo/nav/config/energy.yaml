@@ -1,0 +1,18 @@
+# Price of walking, in energy units (1 unit is arbitrary until measured).
+# A move costs:  distance x flat_per_m x ground factor x slope factor  +  climb_per_m x height gained  +  turn_per_deg x degrees.
+# STATUS: ESTIMATES. Servos changed, so refill these numbers from the Lab once geometry.yaml has the new servo numbers:
+#   slope_factor <- hexlab sweep scenarios/ramp_climb.yaml terrain.ramp_angle_deg=...   (energy per metre at each angle)
+#   max_step_m   <- hexlab limit scenarios/step_climb.yaml terrain.step_height 0.005 0.06 (highest step that still passes)
+#   max_slope_deg<- hexlab limit scenarios/ramp_climb.yaml terrain.ramp_angle_deg 5 35     (steepest ramp that still passes)
+# Nothing in the C++ code depends on these values.
+flat_per_m: 10.0        # one metre on flat, level ground
+rough_factor: 2.5       # rough ground costs this many times more (legs lift higher, feet slip)
+climb_per_m: 400.0      # extra per metre of height gained (a 10 mm rise costs 4, about 0.4 m of flat walking)
+max_step_m: 0.023       # highest single step the robot can climb: 0.3 x standing height (project promise); the Lab limit refines it
+max_slope_deg: 20.0     # steepest ramp it can climb (the first Lab run found about 21 degrees)
+turn_per_deg: 0.01      # turning the body by one degree (a hexapod can turn on the spot, so this is small)
+slope_factor:           # [slope in degrees, factor on the flat price]; the same going up or down
+  - [0, 1.0]
+  - [6, 1.3]
+  - [12, 2.0]
+  - [20, 4.0]

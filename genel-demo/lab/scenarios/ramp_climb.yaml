@@ -1,0 +1,6 @@
+name: ramp_climb
+gait: {name: tripod, step_length: 0.04, step_height: 0.02, speed: 0.5, body_height: 0.05}
+terrain:
+  ramps: [{x: 0.14, angle_deg: 10}]
+run: {seconds: 18}
+pass: {min_forward_m: 0.30, max_tilt_deg: 25}

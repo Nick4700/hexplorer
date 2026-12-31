@@ -1,0 +1,12 @@
+# One wall with a gap: both paths must go through the gap.
+cell_size: 0.1
+start: [1, 1]
+goal: [10, 1]
+scan_from: [[1, 1], [5, 3], [10, 1]]
+rows:
+  - "############"
+  - "#....#.....#"
+  - "#....#.....#"
+  - "#..........#"
+  - "#....#.....#"
+  - "############"

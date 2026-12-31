@@ -1,0 +1,19 @@
+# Sensor profiles for the map builder. Pick one with: hexnav demo world.yaml --sensor <name>
+# STATUS: tof_ring beams and ranges are read from geometry.yaml (sensors.tof). lidar_2d is a PLACEHOLDER until the model is known.
+
+tof_ring:                  # the 7 VL53L0X distance sensors on the robot
+  from_geometry: true      # places, directions and range come from geometry.yaml
+  min_dir_z: -0.3          # skip the beam that looks down at the floor (this map is flat, seen from above)
+  noise_std: 0.01          # m, estimate
+
+lidar_2d:                  # PLACEHOLDER numbers: replace with the real model's datasheet values
+  beams: 360               # rays per turn
+  fov_deg: 360
+  min_range_m: 0.15
+  max_range_m: 6.0
+  mount_xy_m: [0.0, 0.0]   # where it sits on the body (body frame)
+  noise_std: 0.02          # m
+
+odometry:                  # the position guess from counting steps and the turn sensor
+  distance_error_frac: 0.05    # each step length is off by this share (estimate)
+  yaw_error_deg_per_m: 2.0     # turn sensor drift per metre walked (estimate; no compass)
